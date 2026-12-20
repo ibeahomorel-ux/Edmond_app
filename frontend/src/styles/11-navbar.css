@@ -1,0 +1,28 @@
+/* Barre latérale rétractable — Espace Pro */
+/* ----- 8.18 Navbar rétractable : réduite = icônes seules, ouverte = icônes + texte ----- */
+.app{transition:grid-template-columns .3s var(--ease)}
+.side-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.side-head .brand{flex:1;min-width:0;padding-bottom:6px}
+.brand-short{display:none;font-size:18px}
+.side-toggle{flex:none;width:32px;height:32px;border-radius:10px;background:var(--primary-soft);color:var(--text);display:grid;place-items:center;transition:background .2s,transform .15s var(--ease)}
+.side-toggle:hover{background:color-mix(in srgb,var(--primary) 14%,var(--primary-soft))}
+.side-toggle:active{transform:scale(.92)}
+.side-toggle:focus-visible,.nav-item:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.side-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s var(--ease)}
+.nav-ico{flex:none;width:24px;text-align:center;font-size:18px;line-height:1}
+.nav-label{white-space:nowrap;overflow:hidden;max-width:170px;transition:max-width .3s var(--ease),opacity .2s}
+.sidebar-photo{transition:height .3s var(--ease),opacity .3s}
+@media (min-width:901px){
+  .app.side-collapsed{--sidebar-w:76px}
+  .app.side-collapsed .side-head{flex-direction:column;gap:10px}
+  .app.side-collapsed .side-head .brand{padding-bottom:0;flex:none}
+  .app.side-collapsed .brand-full{display:none}
+  .app.side-collapsed .brand-short{display:none}
+  .app.side-collapsed .side-toggle svg{transform:rotate(180deg)}
+  .app.side-collapsed .nav-item{justify-content:center;gap:0;padding:12px 0}
+  .app.side-collapsed .nav-item:hover{transform:none}
+  .app.side-collapsed .nav-label{max-width:0;opacity:0}
+  .app.side-collapsed .sidebar-photo{height:0;opacity:0}
+}
+@media (max-width:900px){.side-toggle{display:none}.side-head{display:contents}}
+
