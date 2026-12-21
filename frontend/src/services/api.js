@@ -39,7 +39,11 @@ export async function connecterAdmin(identifiant, motDePasse) {
   return session.utilisateur;
 }
 export const utilisateurs = async ({ q } = {}) => httpRequest("GET", "/admin-api/utilisateurs/", { params: { q } });
+const corpsUtilisateur = (utilisateur) => ({ nom: utilisateur.nom, identifiant: utilisateur.identifiant, role: utilisateur.role, espaces: utilisateur.espaces, actif: utilisateur.actif, ...(utilisateur.mdp ? { mot_de_passe: utilisateur.mdp } : {}) });
+export const creerUtilisateur = (utilisateur) => httpRequest("POST", "/admin-api/utilisateurs/", { body: corpsUtilisateur(utilisateur) });
+export const modifierUtilisateur = (id, utilisateur) => httpRequest("PATCH", `/admin-api/utilisateurs/${id}/`, { body: corpsUtilisateur(utilisateur) });
 export const sessionsOuvertes = async () => {
   const sessions = await httpRequest("GET", "/admin-api/sessions/");
-  return sessions.map((item) => ({ id: item.id, nom: item.utilisateur.nom, debut: new Date(item.debut_iso), activite: new Date(item.derniere_activite_iso) }));
+  return sessions.map((item) => ({ id: item.id, nom: item.utilisateur.nom, role: item.utilisateur.role, espace: item.espace, debut: new Date(item.debut_iso), activite: new Date(item.derniere_activite_iso) }));
 };
+export const revoquerSession = (id) => httpRequest("POST", `/admin-api/sessions/${id}/revoquer/`);
