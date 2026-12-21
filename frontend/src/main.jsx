@@ -21,6 +21,7 @@ import "./styles/17-finitions.css";
 import "./styles/18-detail-facture.css";
 import "./styles/19-icons.css";
 import "./styles/20-etats-api.css";
+import "./styles/21-admin.css";
 import App from "./App.jsx";
 
 createRoot(document.getElementById("root")).render(<App />);

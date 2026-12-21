@@ -4,6 +4,8 @@ if SECRET_KEY in {"", "dev-only-change-me", "CHANGER-MOI"} or SIMPLE_JWT["SIGNIN
     raise RuntimeError("Les clés de production doivent être définies dans l'environnement.")
 if SECRET_KEY == SIMPLE_JWT["SIGNING_KEY"]:
     raise RuntimeError("JWT_SIGNING_KEY doit être distincte de SECRET_KEY.")
+if len(SIMPLE_JWT["SIGNING_KEY"]) < 64 or not ALLOWED_HOSTS or not CORS_ALLOWED_ORIGINS or not CSRF_TRUSTED_ORIGINS:
+    raise RuntimeError("La configuration de production est incomplète ou insuffisamment robuste.")
 DEBUG = False
 SECURE_SSL_REDIRECT = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")

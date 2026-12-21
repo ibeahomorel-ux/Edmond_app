@@ -4,7 +4,7 @@ from .models import Facture
 
 
 class LigneEntreeSerializer(StrictSerializerMixin, serializers.Serializer):
-    produit=serializers.IntegerField(min_value=1); quantite=serializers.IntegerField(min_value=1, max_value=99)
+    produit=serializers.IntegerField(min_value=1, error_messages={"invalid":"Produit inconnu ou indisponible."}); quantite=serializers.IntegerField(min_value=1, max_value=99, error_messages={"min_value":"Quantité invalide.","max_value":"Quantité invalide.","invalid":"Quantité invalide."})
 
 
 class ClientEntreeSerializer(StrictSerializerMixin, serializers.Serializer):
@@ -19,9 +19,17 @@ class FactureEntreeSerializer(StrictSerializerMixin, serializers.Serializer):
         if len({ligne["produit"] for ligne in value}) != len(value): raise serializers.ValidationError("Un produit ne peut apparaître qu’une seule fois.")
         return value
 
+    def validate(self, value):
+        if not value.get("lignes"):
+            raise serializers.ValidationError("La facture est vide.")
+        return value
+
 
 class AnnulationSerializer(StrictSerializerMixin, serializers.Serializer):
     raison=serializers.CharField(max_length=120, trim_whitespace=True)
+    def validate_raison(self, value):
+        if not value.strip(): raise serializers.ValidationError("La raison de l’annulation est obligatoire.")
+        return value
 
 
 class FactureListeSerializer(serializers.ModelSerializer):

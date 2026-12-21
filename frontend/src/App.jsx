@@ -9,6 +9,7 @@ import Dashboard from "./components/Dashboard";
 import Historique from "./components/Historique";
 import InvoiceView from "./components/InvoiceView";
 import ErrorState from "./components/ErrorState";
+import Admin from "./components/admin/Admin";
 import { receiptData } from "./components/Receipt";
 
 /* Titres et descriptions SEO de chaque page (mis à jour à chaque changement de page) */
@@ -88,6 +89,7 @@ function Screens({ hotel, spaces }) {
 
 /* Chargement des données d’amorçage du backend : établissement + espaces de travail */
 export default function App() {
+  if (/\/admin\/?$/.test(location.pathname) || /^#\/admin\/?$/.test(location.hash)) return <Admin />;
   const [boot, setBoot] = useState(null), [err, setErr] = useState(""), [retry, setRetry] = useState(0);
   useEffect(() => {
     let alive = true; setErr("");

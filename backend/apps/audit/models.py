@@ -13,3 +13,7 @@ class JournalAudit(models.Model):
     details=models.JSONField(default=dict, blank=True); adresse_ip=models.GenericIPAddressField(null=True, blank=True)
     class Meta:
         ordering=["-date"]; indexes=[models.Index(fields=["action", "-date"])]
+    def save(self, *args, **kwargs):
+        if self.pk: raise RuntimeError("Le journal d’audit est non modifiable.")
+        return super().save(*args, **kwargs)
+    def delete(self, *args, **kwargs): raise RuntimeError("Le journal d’audit est non supprimable.")

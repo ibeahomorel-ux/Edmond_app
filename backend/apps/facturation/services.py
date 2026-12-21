@@ -1,5 +1,6 @@
 import uuid
 from django.db import IntegrityError, transaction
+from django.core.cache import cache
 from django.utils import timezone
 from apps.audit.models import JournalAudit
 from apps.audit.services import journaliser
@@ -32,6 +33,7 @@ def creer_facture(*, utilisateur, espace, donnees, cle_idempotence=None):
     LigneFacture.objects.bulk_create([LigneFacture(facture=facture, produit=produits[x["produit"]], nom=produits[x["produit"]].nom, prix_unitaire=produits[x["produit"]].prix, quantite=x["quantite"], total_ligne=produits[x["produit"]].prix*x["quantite"]) for x in lignes])
     if cle_idempotence: CleIdempotence.objects.create(utilisateur=utilisateur, cle=cle, facture=facture)
     journaliser(JournalAudit.Action.FACTURE_CREEE, utilisateur, espace, facture)
+    cache.delete(f"tableau-bord:{espace.pk}")
     return facture, True
 
 
@@ -44,4 +46,5 @@ def annuler_facture(*, utilisateur, espace, facture_id, raison):
     if facture.statut == Facture.Statut.ANNULEE: raise ErreurMetier("Cette facture est déjà annulée.", 409)
     facture.statut=Facture.Statut.ANNULEE; facture.annulee_le=timezone.now(); facture.annulee_par=utilisateur; facture.annulation_raison=raison; facture.save(_annulation=True)
     journaliser(JournalAudit.Action.FACTURE_ANNULEE, utilisateur, espace, facture, {"raison": raison})
+    cache.delete(f"tableau-bord:{espace.pk}")
     return facture

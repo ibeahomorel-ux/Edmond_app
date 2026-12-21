@@ -60,7 +60,7 @@ REST_FRAMEWORK = {
 }
 SIMPLE_JWT = {"ACCESS_TOKEN_LIFETIME": timedelta(minutes=10), "REFRESH_TOKEN_LIFETIME": timedelta(hours=8),
               "ROTATE_REFRESH_TOKENS": True, "BLACKLIST_AFTER_ROTATION": True, "UPDATE_LAST_LOGIN": True,
-              "ALGORITHM": "HS256", "SIGNING_KEY": env("JWT_SIGNING_KEY", default="dev-jwt-key-change-me"), "AUTH_HEADER_TYPES": ("Bearer",)}
+              "ALGORITHM": "HS256", "SIGNING_KEY": env("JWT_SIGNING_KEY", default="dev-jwt-key-change-me-please-replace-this-with-a-long-development-key-000"), "AUTH_HEADER_TYPES": ("Bearer",)}
 AXES_FAILURE_LIMIT = 5
 AXES_COOLOFF_TIME = timedelta(minutes=15)
 AXES_LOCKOUT_PARAMETERS = [["username", "ip_address"]]
@@ -70,3 +70,16 @@ CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=[])
 CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
 CORS_ALLOW_HEADERS = ["authorization", "content-type", "idempotency-key", "x-requested-with"]
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Espace Pro API",
+    "DESCRIPTION": "API de caisse et facturation de l’Hôtel Edmond.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SECURITY": [{"bearerAuth": []}],
+    "APPEND_COMPONENTS": {
+        "securitySchemes": {
+            "bearerAuth": {"type": "http", "scheme": "bearer", "bearerFormat": "JWT"},
+        },
+    },
+}
