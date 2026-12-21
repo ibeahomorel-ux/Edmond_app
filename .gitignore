@@ -8,3 +8,7 @@ db.sqlite3
 .ruff_cache/
 htmlcov/
 .coverage
+
+# Fichiers locaux de contexte entre les IA
+espace-pro-backend/
+espace-pro-react/
