@@ -10,7 +10,7 @@ export default function Home({ spaces, onChoose }) {
         <div className="home-intro">
           <h1>Bienvenue sur <span className="brand brand-inline" aria-label="Espace Pro">
             <span className="brand-full" aria-hidden="true">Espace<em>Pro</em></span></span></h1>
-          <p>Plateforme de <b>caisse et de facturation</b> pour la <b>réception</b>, le <b>lounge-bar</b> et la <b>terrasse</b>.<br />Choisissez votre espace de travail pour commencer.</p>
+          <p>Choisissez votre espace de travail.</p>
         </div>
         <div className="home-cards" role="group" aria-label="Espaces de travail">
           {spaces.map((s) => (

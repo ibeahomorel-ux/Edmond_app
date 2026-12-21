@@ -36,7 +36,7 @@ export default function UserDialog({ user, spaces, onClose, onDone }) {
               <div className="adm-checks">{spaces.map((s) => <label key={s.slug} className="adm-check"><input type="checkbox" checked={f.espaces.includes(s.slug)} onChange={() => toggleSpace(s.slug)} />{s.label}</label>)}</div>
             </fieldset>
             <label className="adm-check"><input type="checkbox" checked={f.annulation} onChange={(e) => set("annulation", e.target.checked)} />Autoriser l’annulation des factures non payées</label>
-            <p className="adm-note">Les factures ne sont jamais supprimées : une annulation exige un motif et reste dans l’historique. Une facture payée ne peut plus être annulée.</p>
+            <p className="adm-note">Une annulation exige un motif.</p>
           </>
         ) : <p className="adm-note">{f.role === "directeur" ? "Le directeur consulte le tableau de bord de tous les espaces, en lecture seule." : "L’administrateur accède uniquement à cette page d’administration."}</p>}
         <p className="dlg-err" role="alert">{err}</p>

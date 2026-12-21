@@ -54,7 +54,7 @@ export default function Historique({ space, active }) {
   return (
     <div className="view" id="view-hist" hidden={!active}>
       <div className="h-head">
-        <div><h1>Historique</h1><p>Retrouvez et consultez facilement vos anciennes factures : recherchez par numéro, filtrez par date et ouvrez le détail de chaque vente.</p></div>
+        <div><h1>Historique</h1><p>Recherchez et consultez vos factures.</p></div>
       </div>
       <div className="h-work">
         <section className="h-panel h-list">

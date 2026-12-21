@@ -14,6 +14,7 @@
   --r-lg:20px; --r-md:14px; --r-pill:999px;
   --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
   --sidebar-w:210px; --gap:8px;
+  --text-page:28px; --text-section:18px; --text-body:14px; --text-meta:12px;
   box-sizing:border-box;
   padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
   color-scheme:light;
@@ -30,6 +31,6 @@
 }
 *{box-sizing:border-box;margin:0}
 html,body{height:100%}
-body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+body{font-family:Inter,"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:var(--text-body);line-height:1.5}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 
