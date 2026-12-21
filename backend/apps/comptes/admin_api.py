@@ -12,7 +12,7 @@ from .views import _cookie
 
 
 def est_admin(user):
-    return AccesEspace.objects.filter(utilisateur=user, actif=True, role="admin").exists()
+    return bool(user.is_superuser) or AccesEspace.objects.filter(utilisateur=user, actif=True, role="admin").exists()
 
 
 def exiger_admin(request):
@@ -31,7 +31,8 @@ class UtilisateurAdminSerializer(serializers.Serializer):
 
 def representation(user):
     access = list(user.acces.filter(actif=True).values_list("espace__slug", "role"))
-    return {"id": user.id, "nom": user.nom_public, "identifiant": user.username, "role": access[0][1] if access else "caissier", "espaces": [x[0] for x in access], "actif": user.is_active, "derniere_connexion_iso": user.last_login.isoformat() if user.last_login else None}
+    role = "admin" if user.is_superuser else (access[0][1] if access else "caissier")
+    return {"id": user.id, "nom": user.nom_public, "identifiant": user.username, "role": role, "espaces": [x[0] for x in access], "actif": user.is_active, "derniere_connexion_iso": user.last_login.isoformat() if user.last_login else None}
 
 
 class ConnexionAdminView(APIView):
