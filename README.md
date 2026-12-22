@@ -38,6 +38,10 @@ Accessible via `/admin` (ou `#/admin` sur hébergement statique) avec 4 onglets 
 3. **Chambres** : catégories de chambres (prix par nuit propagé automatiquement aux chambres, sans modifier les factures émises) et gestion des chambres.
 4. **Produits** : catégories de produits et produits multi-espaces (retrait/remise en vente sans suppression).
 
+## Données de démonstration
+
+Voir [DEMO.md](DEMO.md) pour la liste des espaces, chambres, produits, comptes de démonstration et la procédure sécurisée (`python manage.py seed_demo_data`, local et staging cloud).
+
 ## Maintenance & production
 
 Voir [API.md](API.md) pour la documentation complète des endpoints, serializers, ViewSets, permissions, variables d'environnement et la checklist de mise en production (Redis, Gunicorn, `collectstatic`, `clearsessions`, `purger_idempotence`).

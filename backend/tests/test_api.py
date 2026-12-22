@@ -483,3 +483,79 @@ def test_purge_cles_idempotence(caissier_terrasse, espaces):
     assert not CleIdempotence.objects.filter(cle=k_old).exists()
     assert CleIdempotence.objects.filter(cle=k_new).exists()
 
+
+# ---------- 5. Commande seed_demo_data ----------
+
+@pytest.mark.django_db
+def test_seed_demo_data_bloque_en_prod(settings):
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    settings.DEBUG = False
+    settings.DEMO_SEED_ENABLED = False
+    with pytest.raises(CommandError):
+        call_command("seed_demo_data", password=MOT_DE_PASSE_FORT)
+
+    settings.DEMO_SEED_ENABLED = True
+    with pytest.raises(CommandError):
+        call_command("seed_demo_data", password=MOT_DE_PASSE_FORT)
+
+
+@pytest.mark.django_db
+def test_seed_demo_data_complet_idempotent_et_coherences(settings):
+    from django.core.management import call_command
+
+    settings.DEBUG = True
+    call_command("seed_demo_data", password=MOT_DE_PASSE_FORT)
+
+    assert Espace.objects.count() == 3
+    assert Produit.objects.filter(espace__slug="reception").count() == 24
+    assert Produit.objects.filter(espace__slug="reception", actif=False).count() == 1
+    assert Produit.objects.filter(espace__slug="lounge-bar").count() == 17
+    assert Produit.objects.filter(espace__slug="terrasse").count() == 24
+    assert Utilisateur.objects.count() == 7
+    assert Facture.objects.count() == 90
+    assert Facture.objects.filter(statut=Facture.Statut.ANNULEE).count() == 6
+
+    # Cohérence des montants de toutes les factures
+    for f in Facture.objects.prefetch_related("lignes"):
+        assert f.total == sum(l.total_ligne for l in f.lignes.all())
+        assert all(l.total_ligne == l.prix_unitaire * l.quantite for l in f.lignes.all())
+
+    # Idempotence : une seconde exécution ne crée aucun doublon
+    call_command("seed_demo_data", password=MOT_DE_PASSE_FORT)
+    assert Espace.objects.count() == 3
+    assert Produit.objects.filter(espace__slug="reception").count() == 24
+    assert Utilisateur.objects.count() == 7
+    assert Facture.objects.count() == 90
+
+    # Vérification des connexions et restrictions par rôle / espace
+    admin_c = client_session("admin.edmond", password=MOT_DE_PASSE_FORT, admin=True)
+    assert admin_c.get("/api/admin-api/utilisateurs/").status_code == 200
+    assert len(admin_c.get("/api/admin-api/chambres/").json()) == 24
+    assert len(admin_c.get("/api/admin-api/produits/").json()) == 24
+
+    rec_c = client_session("reception.caissier", password=MOT_DE_PASSE_FORT, espace="reception")
+    assert rec_c.get("/api/espaces/reception/produits/").status_code == 200
+    assert rec_c.get("/api/espaces/terrasse/produits/").status_code == 403
+    assert rec_c.get("/api/espaces/reception/tableau-de-bord/").status_code == 403
+
+    rec_g = client_session("reception.gerant", password=MOT_DE_PASSE_FORT, espace="reception")
+    assert rec_g.get("/api/espaces/reception/tableau-de-bord/").status_code == 200
+    evo = rec_g.get("/api/espaces/reception/tableau-de-bord/evolution/?periode=mois").json()
+    assert len(evo["points"]) == 6
+    assert any(p["valeur"] > 0 for p in evo["points"])
+
+    # Compte inactif refusé
+    c = APIClient(enforce_csrf_checks=True)
+    c.get("/api/auth/csrf/")
+    csrf = c.cookies["csrftoken"].value
+    r = c.post(
+        "/api/auth/connexion/",
+        {"espace": "terrasse", "identifiant": "inactif.demo", "mot_de_passe": MOT_DE_PASSE_FORT},
+        format="json",
+        HTTP_X_CSRFTOKEN=csrf,
+    )
+    assert r.status_code == 401
+
+

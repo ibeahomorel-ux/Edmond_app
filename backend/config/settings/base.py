@@ -11,6 +11,7 @@ SECRET_KEY = env("SECRET_KEY", default="dev-only-change-me")
 DEBUG = env.bool("DEBUG", default=False)
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
 ADMIN_URL = env("ADMIN_URL", default="gestion-interne/")
+DEMO_SEED_ENABLED = env.bool("DEMO_SEED_ENABLED", default=False)
 LANGUAGE_CODE = "fr"
 TIME_ZONE = "Africa/Brazzaville"
 USE_I18N = True
