@@ -38,9 +38,9 @@ Accessible via `/admin` (ou `#/admin` sur hébergement statique) avec 4 onglets 
 3. **Chambres** : catégories de chambres (prix par nuit propagé automatiquement aux chambres, sans modifier les factures émises) et gestion des chambres.
 4. **Produits** : catégories de produits et produits multi-espaces (retrait/remise en vente sans suppression).
 
-## Documentation API & sécurité
+## Maintenance & production
 
-Voir [API.md](API.md) pour la liste complète des endpoints, serializers, ViewSets, permissions, migrations et variables d'environnement.
+Voir [API.md](API.md) pour la documentation complète des endpoints, serializers, ViewSets, permissions, variables d'environnement et la checklist de mise en production (Redis, Gunicorn, `collectstatic`, `clearsessions`, `purger_idempotence`).
 
 ## Tests
 
@@ -48,6 +48,7 @@ Voir [API.md](API.md) pour la liste complète des endpoints, serializers, ViewSe
 cd backend
 pytest -v
 python manage.py spectacular --validate --fail-on-warn
+python manage.py purger_idempotence --heures 48
 
 cd ../frontend
 npm run build

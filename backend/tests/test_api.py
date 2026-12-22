@@ -452,3 +452,34 @@ def test_admin_produits_multi_espaces(admin_user, espaces):
     assert Produit.objects.get(espace=espaces["lounge-bar"], nom="Jus Naturel").actif is False
     # Suppression de catégorie utilisée -> 409
     assert a_client.delete(f"/api/admin-api/categories-produits/{cid}/", **headers(a_client)).status_code == 409
+
+
+def test_purge_cles_idempotence(caissier_terrasse, espaces):
+    from datetime import timedelta
+    from io import StringIO
+    from django.core.management import call_command
+    from apps.facturation.models import CleIdempotence
+
+    cat = Categorie.objects.create(espace=espaces["terrasse"], nom="Boissons")
+    prod = Produit.objects.create(espace=espaces["terrasse"], categorie=cat, nom="Eau", prix=1000)
+    client = client_session("caissier", espace="terrasse")
+    k_old = "11111111-1111-4111-8111-111111111111"
+    k_new = "22222222-2222-4222-8222-222222222222"
+    client.post(
+        "/api/espaces/terrasse/factures/",
+        {"lignes": [{"produit": prod.pk, "quantite": 1}]},
+        format="json",
+        **headers(client, {"HTTP_IDEMPOTENCY_KEY": k_old}),
+    )
+    client.post(
+        "/api/espaces/terrasse/factures/",
+        {"lignes": [{"produit": prod.pk, "quantite": 1}]},
+        format="json",
+        **headers(client, {"HTTP_IDEMPOTENCY_KEY": k_new}),
+    )
+    CleIdempotence.objects.filter(cle=k_old).update(cree_le=timezone.now() - timedelta(hours=72))
+    out = StringIO()
+    call_command("purger_idempotence", stdout=out)
+    assert not CleIdempotence.objects.filter(cle=k_old).exists()
+    assert CleIdempotence.objects.filter(cle=k_new).exists()
+

@@ -1,13 +1,40 @@
-node_modules
-dist
+# Dépendances et artefacts de build
+node_modules/
+dist/
+.vite/
+staticfiles/
+media/
+
+# Variables d'environnement et secrets (ne jamais commiter)
 .env
+.env.*
+!.env.example
+
+# Python / Django
 __pycache__/
 *.py[cod]
-db.sqlite3
+*$py.class
+.venv/
+venv/
+*.log
+
+# Bases de données locales
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Outils de test / qualité
 .pytest_cache/
 .ruff_cache/
 htmlcov/
 .coverage
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
 
 # Fichiers locaux de contexte entre les IA
 espace-pro-backend/

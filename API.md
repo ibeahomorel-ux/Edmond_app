@@ -67,12 +67,14 @@ Le backend utilise **uniquement** les sessions Django (`rest_framework.authentic
 | `DEBUG` | Mode debug (Swagger actif si `True`) | `False` |
 | `ALLOWED_HOSTS` | Hôtes autorisés | `localhost,127.0.0.1` |
 | `DATABASE_URL` | Connexion DB (`sqlite:///...` ou `postgres://...`) | `sqlite:///db.sqlite3` |
+| `REDIS_URL` | Cache Redis (recommandé en production multi-workers, ex. `redis://127.0.0.1:6379/1`) | `""` (`LocMemCache`) |
 | `CORS_ALLOWED_ORIGINS` | Origines CORS autorisées | `[]` (`localhost:5173` en dev) |
 | `CSRF_TRUSTED_ORIGINS` | Origines CSRF de confiance | `[]` (`localhost:5173` en dev) |
 | `ADMIN_URL` | URL de l'admin Django classique | `gestion-interne/` |
 | `SESSION_COOKIE_AGE` | Durée de session en secondes | `28800` (8 h) |
 | `SESSION_COOKIE_SAMESITE` | Politique SameSite du cookie de session | `Strict` |
 | `CSRF_COOKIE_SAMESITE` | Politique SameSite du cookie CSRF | `Strict` |
+| `DJANGO_LOG_LEVEL` / `APP_LOG_LEVEL` | Niveaux de logs console | `INFO` |
 
 ### Frontend (`frontend/.env.local`)
 | Variable | Rôle |
@@ -80,9 +82,14 @@ Le backend utilise **uniquement** les sessions Django (`rest_framework.authentic
 | `VITE_API_MODE` | `http` (backend Django réel) ou `demo` (faux backend mémoire) |
 | `VITE_API_URL` | Préfixe API (`/api` par défaut) |
 
-## 7. Points connus / à suivre hors périmètre
+## 7. Checklist de mise en production
 
-- Les fichiers `.pyc` et `backend/db.sqlite3` étaient historiquement suivis par Git avant cette refonte ; ils ne sont **pas** inclus dans le nouveau commit. Un nettoyage séparé via `git rm --cached` peut être décidé par l'équipe.
-- L'en-tête `CORS_ALLOW_ORIGINS` en production doit pointer uniquement vers le domaine HTTPS exact du frontend.
-- Le tableau de bord renvoie encore les données agrégées en cache local mémoire (`LocMemCache` en test/dev) : prévoir Redis en production multi-workers.
-- Pensez à exécuter `python manage.py clearsessions` et à purger les `CleIdempotence` > 48 h via tâche planifiée (cron).
+1. Installer les dépendances de production : `pip install -r backend/requirements/prod.txt` (`gunicorn`, `psycopg`, `redis`).
+2. Définir un `backend/.env` de production avec `DJANGO_SETTINGS_MODULE=config.settings.prod`, `DEBUG=False`, une `SECRET_KEY` aléatoire (≥ 50 car.), `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` et `CSRF_TRUSTED_ORIGINS` en HTTPS strict, `DATABASE_URL=postgres://...`, `REDIS_URL=redis://...` et une `ADMIN_URL` personnalisée.
+3. Lancer les vérifications : `python manage.py check --deploy`, `python manage.py migrate --noinput`, `python manage.py collectstatic --noinput`.
+4. Servir le backend via Gunicorn (`gunicorn config.wsgi:application --bind 127.0.0.1:8000 --workers 3`) derrière un reverse proxy HTTPS (Nginx/Caddy) avec fallback SPA vers `frontend/dist/index.html` pour `/admin`.
+5. Planifier les tâches quotidiennes (cron / systemd timer) :
+   - `python manage.py clearsessions`
+   - `python manage.py purger_idempotence --heures 48`
+6. Configurer des sauvegardes automatisées chiffrées de la base PostgreSQL.
+

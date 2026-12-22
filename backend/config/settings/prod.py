@@ -1,9 +1,20 @@
 from .base import *
 
-if SECRET_KEY in {"", "dev-only-change-me", "CHANGER-MOI"} or len(SECRET_KEY) < 50:
-    raise RuntimeError("SECRET_KEY de production absente ou insuffisamment robuste (50+ caractères requis).")
+if (
+    SECRET_KEY in {"", "dev-only-change-me", "CHANGER-MOI"}
+    or SECRET_KEY.startswith("django-insecure-")
+    or len(SECRET_KEY) < 50
+    or len(set(SECRET_KEY)) < 5
+):
+    raise RuntimeError(
+        "SECRET_KEY de production absente ou insuffisamment robuste (50+ caractères aléatoires requis)."
+    )
 if not ALLOWED_HOSTS or not CORS_ALLOWED_ORIGINS or not CSRF_TRUSTED_ORIGINS:
-    raise RuntimeError("La configuration de production (ALLOWED_HOSTS, CORS_ALLOWED_ORIGINS, CSRF_TRUSTED_ORIGINS) est incomplète.")
+    raise RuntimeError(
+        "La configuration de production (ALLOWED_HOSTS, CORS_ALLOWED_ORIGINS, CSRF_TRUSTED_ORIGINS) est incomplète."
+    )
+if DEBUG:
+    raise RuntimeError("DEBUG doit être à False en production.")
 
 DEBUG = False
 SECURE_SSL_REDIRECT = True
