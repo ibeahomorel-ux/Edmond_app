@@ -99,8 +99,8 @@ def test_routes_publiques(etablissement, espaces):
 
 def test_session_protege_et_csrf_exige(caissier_terrasse):
     client = APIClient(enforce_csrf_checks=True)
-    assert client.get("/api/espaces/terrasse/produits/").status_code == 403
-    assert client.get("/api/auth/session/").status_code == 403
+    assert client.get("/api/espaces/terrasse/produits/").status_code == 401
+    assert client.get("/api/auth/session/").status_code == 401
     # Login sans jeton CSRF refusé en JSON
     resp = client.post(
         "/api/auth/connexion/",
@@ -132,7 +132,7 @@ def test_cookie_session_httponly_et_samesite(caissier_terrasse):
     # Déconnexion révoque la session
     csrf2 = client.cookies["csrftoken"].value
     assert client.post("/api/auth/deconnexion/", HTTP_X_CSRFTOKEN=csrf2).status_code == 204
-    assert client.get("/api/auth/session/").status_code == 403
+    assert client.get("/api/auth/session/").status_code == 401
 
 
 # ---------- 2. Isolation entre espaces & Facturation ----------
@@ -342,7 +342,7 @@ def test_admin_utilisateurs_crud_et_securite(admin_user, espaces):
         **headers(client),
     )
     assert off.status_code == 200
-    assert marie_client.get("/api/auth/session/").status_code == 403
+    assert marie_client.get("/api/auth/session/").status_code == 401
 
 
 def test_admin_sessions_supervision_et_revocation(admin_user, gerant_terrasse):
@@ -359,7 +359,7 @@ def test_admin_sessions_supervision_et_revocation(admin_user, gerant_terrasse):
         ).status_code
         == 204
     )
-    assert g_client.get("/api/auth/session/").status_code == 403
+    assert g_client.get("/api/auth/session/").status_code == 401
 
 
 # ---------- 4. Administration : Chambres & Produits ----------
@@ -557,5 +557,102 @@ def test_seed_demo_data_complet_idempotent_et_coherences(settings):
         HTTP_X_CSRFTOKEN=csrf,
     )
     assert r.status_code == 401
+
+
+# ---------- 6. Validation nom du client et téléphone congolais ----------
+
+@pytest.mark.parametrize(
+    "nom_entree,nom_attendu",
+    [
+        ("Mireille Okemba", "Mireille Okemba"),
+        ("  Élodie   François  ", "Élodie François"),
+        ("Jean-Claude Ndinga", "Jean-Claude Ndinga"),
+        ("Benoît D’Almeida", "Benoît D’Almeida"),
+    ],
+)
+def test_validation_nom_client_valide(admin_user, espaces, nom_entree, nom_attendu):
+    AccesEspace.objects.create(utilisateur=admin_user, espace=espaces["reception"], role="admin")
+    cat = Categorie.objects.create(espace=espaces["reception"], nom="Standard", prix_nuit=25000)
+    ch = Produit.objects.create(espace=espaces["reception"], categorie=cat, nom="Standard 101", prix=25000)
+    client = client_session("admin", espace="reception")
+    resp = client.post(
+        "/api/espaces/reception/factures/",
+        {"client": {"nom": nom_entree, "telephone": "066123456"}, "lignes": [{"produit": ch.pk, "quantite": 1}]},
+        format="json",
+        **headers(client),
+    )
+    assert resp.status_code == 201
+    assert resp.json()["client"]["nom"] == nom_attendu
+    assert resp.json()["client"]["telephone"] == "066123456"
+
+
+@pytest.mark.parametrize(
+    "nom_invalide",
+    ["Jean123", "12345", "Marie@Test", "Client_1", "Client!", "Jean$Dupont", "101 Standard"],
+)
+def test_validation_nom_client_invalide(admin_user, espaces, nom_invalide):
+    AccesEspace.objects.create(utilisateur=admin_user, espace=espaces["reception"], role="admin")
+    cat = Categorie.objects.create(espace=espaces["reception"], nom="Standard", prix_nuit=25000)
+    ch = Produit.objects.create(espace=espaces["reception"], categorie=cat, nom="Standard 101", prix=25000)
+    client = client_session("admin", espace="reception")
+    resp = client.post(
+        "/api/espaces/reception/factures/",
+        {"client": {"nom": nom_invalide, "telephone": "066123456"}, "lignes": [{"produit": ch.pk, "quantite": 1}]},
+        format="json",
+        **headers(client),
+    )
+    assert resp.status_code == 400
+    assert Facture.objects.count() == 0
+
+
+@pytest.mark.parametrize(
+    "tel_entree,tel_attendu",
+    [
+        ("066123456", "066123456"),
+        ("056123456", "056123456"),
+        ("046123456", "046123456"),
+        ("06 612 34 56", "066123456"),
+    ],
+)
+def test_validation_telephone_congolais_valide(admin_user, espaces, tel_entree, tel_attendu):
+    AccesEspace.objects.create(utilisateur=admin_user, espace=espaces["reception"], role="admin")
+    cat = Categorie.objects.create(espace=espaces["reception"], nom="Standard", prix_nuit=25000)
+    ch = Produit.objects.create(espace=espaces["reception"], categorie=cat, nom="Standard 101", prix=25000)
+    client = client_session("admin", espace="reception")
+    resp = client.post(
+        "/api/espaces/reception/factures/",
+        {"client": {"nom": "Mireille Okemba", "telephone": tel_entree}, "lignes": [{"produit": ch.pk, "quantite": 1}]},
+        format="json",
+        **headers(client),
+    )
+    assert resp.status_code == 201
+    assert resp.json()["client"]["telephone"] == tel_attendu
+
+
+@pytest.mark.parametrize(
+    "tel_invalide",
+    [
+        "076123456",
+        "06123456",
+        "0661234567",
+        "06ABC3456",
+        "06-612-3456",
+        "+242066123456",
+    ],
+)
+def test_validation_telephone_congolais_invalide(admin_user, espaces, tel_invalide):
+    AccesEspace.objects.create(utilisateur=admin_user, espace=espaces["reception"], role="admin")
+    cat = Categorie.objects.create(espace=espaces["reception"], nom="Standard", prix_nuit=25000)
+    ch = Produit.objects.create(espace=espaces["reception"], categorie=cat, nom="Standard 101", prix=25000)
+    client = client_session("admin", espace="reception")
+    resp = client.post(
+        "/api/espaces/reception/factures/",
+        {"client": {"nom": "Mireille Okemba", "telephone": tel_invalide}, "lignes": [{"produit": ch.pk, "quantite": 1}]},
+        format="json",
+        **headers(client),
+    )
+    assert resp.status_code == 400
+    assert Facture.objects.count() == 0
+
 
 

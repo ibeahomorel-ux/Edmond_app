@@ -7,6 +7,42 @@ import Counter from "./Counter";
 import { useHotel } from "../context";
 
 const PER_PAGE = 6;
+const NOM_CLIENT_RE = /^[A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+(?:[ '\u2019-][A-Za-zÀ-ÖØ-öø-ÿŒœÆæ]+)*$/;
+const TELEPHONE_CG_RE = /^0[456]\d{7}$/;
+
+const normaliserNom = (v) => String(v || "").trim().replace(/\s+/g, " ");
+const validerNom = (v) => {
+  const n = normaliserNom(v);
+  if (!n) return { ok: false, value: "", error: "Saisissez le nom du client." };
+  if (!NOM_CLIENT_RE.test(n)) {
+    return {
+      ok: false,
+      value: n,
+      error: "Le nom du client doit contenir uniquement des lettres (espaces et accents français autorisés, sans chiffres ni caractères spéciaux).",
+    };
+  }
+  return { ok: true, value: n, error: "" };
+};
+const validerTelephone = (v) => {
+  const raw = String(v || "").trim();
+  if (!raw) return { ok: false, value: "", error: "Saisissez le numéro de téléphone du client." };
+  if (/[^0-9\s]/.test(raw)) {
+    return {
+      ok: false,
+      value: raw,
+      error: "Le numéro de téléphone doit contenir uniquement des chiffres (ex. 066123456).",
+    };
+  }
+  const normalise = raw.replace(/\s+/g, "");
+  if (!TELEPHONE_CG_RE.test(normalise)) {
+    return {
+      ok: false,
+      value: normalise,
+      error: "Numéro de téléphone congolais invalide : 9 chiffres commençant par 04, 05 ou 06 (ex. 066123456).",
+    };
+  }
+  return { ok: true, value: normalise, error: "" };
+};
 const SkCard = () => <article className="card sk-card" aria-hidden="true"><div className="card-img sk"></div><div className="card-body"><div><i className="sk" style={{ width: "70%" }}></i><i className="sk" style={{ width: "45%" }}></i></div><i className="sk circ"></i></div></article>;
 
 /* Vue Facturation : catalogue (onglets, recherche, grille 6 produits, pagination) + aperçu de facture */
@@ -38,13 +74,37 @@ export default function Facturation({ space, active, cart, setCart, client, setC
   useLayoutEffect(fit, [data, loading]);
   useEffect(() => { const ro = new ResizeObserver(fit); ro.observe(gridRef.current); return () => ro.disconnect(); }, []);
 
-  /* Le message d’erreur disparaît dès que la facture change */
-  useEffect(() => { setMsg(""); }, [cart, client]);
+  /* Le message d’erreur disparaît dès que le panier change */
+  useEffect(() => { setMsg(""); }, [cart]);
   useEffect(() => {
     if (!flash) return;
     const t = document.getElementById("lines");
     (t.querySelector("tr.new,tr.upd") || t.lastElementChild)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [flash]);
+
+  const onNameChange = (e) => {
+    const val = e.target.value;
+    setClient({ ...client, name: val });
+    const trimmed = normaliserNom(val);
+    if (trimmed && !NOM_CLIENT_RE.test(trimmed)) {
+      setMsg("Le nom du client doit contenir uniquement des lettres (espaces et accents français autorisés, sans chiffres ni caractères spéciaux).");
+    } else {
+      setMsg("");
+    }
+  };
+
+  const onTelChange = (e) => {
+    const val = e.target.value;
+    setClient({ ...client, tel: val });
+    const raw = val.trim();
+    if (raw && /[^0-9\s]/.test(raw)) {
+      setMsg("Le numéro de téléphone doit contenir uniquement des chiffres (ex. 066123456).");
+    } else if (raw && raw.replace(/\s+/g, "").length === 9 && !TELEPHONE_CG_RE.test(raw.replace(/\s+/g, ""))) {
+      setMsg("Numéro de téléphone congolais invalide : 9 chiffres commençant par 04, 05 ou 06 (ex. 066123456).");
+    } else {
+      setMsg("");
+    }
+  };
 
   const add = (p) => {
     setFlash({ n: p.id, k: cart[p.id] ? "upd" : "new", id: ++flashId.current });
@@ -59,10 +119,16 @@ export default function Facturation({ space, active, cart, setCart, client, setC
 
   const print = () => {
     if (!rows.length) return setMsg(c.rooms ? "Ajoutez au moins une chambre à la facture." : "Ajoutez au moins un produit à la facture.");
-    const name = client.name.trim(), tel = client.tel.trim();
+    let name = normaliserNom(client.name);
+    let tel = client.tel.trim().replace(/\s+/g, "");
     if (c.rooms) {
-      if (!name) { setMsg("Saisissez le nom du client."); document.getElementById("c-name").focus(); return; }
-      if (tel.replace(/\D/g, "").length < 8) { setMsg(tel ? "Numéro de téléphone invalide." : "Saisissez le numéro de téléphone du client."); document.getElementById("c-tel").focus(); return; }
+      const checkNom = validerNom(client.name);
+      if (!checkNom.ok) { setMsg(checkNom.error); document.getElementById("c-name").focus(); return; }
+      const checkTel = validerTelephone(client.tel);
+      if (!checkTel.ok) { setMsg(checkTel.error); document.getElementById("c-tel").focus(); return; }
+      name = checkNom.value;
+      tel = checkTel.value;
+      setClient({ name, tel });
     }
     setMsg(""); Promise.resolve(onPrint({ rows, name, tel })).catch((e) => setMsg(e.message));
   };
@@ -110,8 +176,8 @@ export default function Facturation({ space, active, cart, setCart, client, setC
           <div className="meta">
             <div id="m-client" hidden={c.rooms}>Client : {HOTEL.nom}</div>
             <div className="cf" id="m-client-fields" hidden={!c.rooms}>
-              <label><span>Client</span><input id="c-name" type="text" placeholder="Nom du client" autoComplete="off" value={client.name} onChange={(e) => setClient({ ...client, name: e.target.value })} /></label>
-              <label><span>Téléphone</span><input id="c-tel" type="tel" inputMode="tel" placeholder="Numéro de téléphone" autoComplete="off" value={client.tel} onChange={(e) => setClient({ ...client, tel: e.target.value })} /></label>
+              <label><span>Client</span><input id="c-name" type="text" maxLength={80} placeholder="Nom du client" autoComplete="off" value={client.name} onChange={onNameChange} /></label>
+              <label><span>Téléphone</span><input id="c-tel" type="tel" inputMode="numeric" maxLength={15} placeholder="Ex. : 066123456" autoComplete="off" value={client.tel} onChange={onTelChange} /></label>
             </div>
           </div>
           <table>

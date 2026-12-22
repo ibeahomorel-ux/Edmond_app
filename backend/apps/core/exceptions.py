@@ -3,7 +3,7 @@ import logging
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.http import JsonResponse
 from rest_framework import status
-from rest_framework.exceptions import ValidationError as DRFValidationError
+from rest_framework.exceptions import AuthenticationFailed, NotAuthenticated, ValidationError as DRFValidationError
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
@@ -49,6 +49,11 @@ def gestionnaire_erreurs(exc, contexte):
         message = str(data["detail"])
     else:
         message = str(next(iter(_messages(data)), "Requête invalide."))
+    if isinstance(exc, (NotAuthenticated, AuthenticationFailed)):
+        return Response(
+            {"erreur": "Session expirée. Reconnectez-vous."},
+            status=status.HTTP_401_UNAUTHORIZED,
+        )
     if response.status_code == status.HTTP_403_FORBIDDEN and "CSRF" in message.upper():
         message = "Jeton de sécurité CSRF manquant ou invalide. Rechargez la page."
     return Response({"erreur": message}, status=response.status_code)

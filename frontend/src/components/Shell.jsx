@@ -5,8 +5,9 @@ import { useHotel } from "../context";
 const NAV = [["fact", "Facturation"], ["dash", "Tableau de bord"], ["hist", "Historique"]];
 
 /* Barre latérale rétractable (état mémorisé) */
-export function Sidebar({ view, onView, onLogout, collapsed, onToggle }) {
+export function Sidebar({ view, onView, onLogout, collapsed, onToggle, canDashboard = true }) {
   const t = collapsed ? "Agrandir le menu" : "Réduire le menu";
+  const items = canDashboard ? NAV : NAV.filter(([k]) => k !== "dash");
   return (
     <nav className="sidebar" id="sidebar" aria-label="Navigation principale">
       <div className="side-head">
@@ -15,7 +16,7 @@ export function Sidebar({ view, onView, onLogout, collapsed, onToggle }) {
           <b className="brand-short">EP</b><span className="brand-full">Espace<em>Pro</em></span></div>
         <button className="side-toggle" id="side-toggle" type="button" aria-controls="sidebar" aria-expanded={!collapsed} aria-label={t} title={t} onClick={onToggle}><IcPrev aria-hidden="true" /></button>
       </div>
-      {NAV.map(([k, label]) => { const Ico = NAV_ICONS[k]; return (
+      {items.map(([k, label]) => { const Ico = NAV_ICONS[k]; return (
         <button key={k} className={"nav-item" + (view === k ? " active" : "")} data-view={k} title={label} onClick={() => onView(k)}><span className="nav-ico" aria-hidden="true"><Ico /></span><span className="nav-label">{label}</span></button>
       ); })}
       <button className="nav-item" id="logout" title="Déconnexion" onClick={onLogout}><span className="nav-ico" aria-hidden="true"><NAV_ICONS.logout /></span><span className="nav-label">Déconnexion</span></button>

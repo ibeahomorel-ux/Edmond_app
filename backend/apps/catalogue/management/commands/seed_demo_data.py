@@ -57,14 +57,14 @@ CATEGORIES_CHAMBRES = [
 ]
 
 CLIENTS_DEMO = [
-    ("Mireille Okemba", "+242 06 512 34 56"),
-    ("Jean-Claude Ndinga", "+242 06 623 45 67"),
-    ("Sandrine Mabiala", "+242 05 734 56 78"),
-    ("Patrick Loemba", "+242 06 845 67 89"),
-    ("Grâce Moukala", "+242 05 956 78 90"),
-    ("Armand Tsiba", "+242 06 411 22 33"),
-    ("Clarisse Bouesso", "+242 06 522 33 44"),
-    ("Hervé Ngoma", "+242 05 633 44 55"),
+    ("Mireille Okemba", "065123456"),
+    ("Jean-Claude Ndinga", "066234567"),
+    ("Sandrine Mabiala", "057345678"),
+    ("Patrick Loemba", "068456789"),
+    ("Grâce Moukala", "059567890"),
+    ("Armand Tsiba", "064112233"),
+    ("Clarisse Bouesso", "045223344"),
+    ("Hervé Ngoma", "056334455"),
 ]
 
 RAISONS_ANNULATION = [

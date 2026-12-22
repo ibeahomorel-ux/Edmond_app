@@ -76,7 +76,7 @@ const ROUTES = [
   ["GET", /^\/espaces\/$/, 200, () => ESPACES],
   ["POST", /^\/auth\/connexion\/$/, 800, (m, { body }) => {
     if (!body.identifiant?.trim() || !body.mot_de_passe) throw new ApiError("Saisissez votre identifiant et votre mot de passe.", 400);
-    return { utilisateur: { id: 1, nom: body.identifiant.trim() } };   // démo : tout identifiant non vide est accepté
+    return { utilisateur: { id: 1, nom: body.identifiant.trim(), role: "gerant", peut_annuler_factures: true } };   // démo : tout identifiant non vide est accepté
   }],
   ["POST", /^\/auth\/deconnexion\/$/, 50, () => null],
   ["GET", /^\/espaces\/([\w-]+)\/produits\/$/, 450, (m, { params }) => {

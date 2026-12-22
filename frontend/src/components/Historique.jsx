@@ -12,7 +12,7 @@ const SkRows = () => Array.from({ length: 8 }, (_, i) => <li className="h-row sk
 const SkDetail = () => <div className="sk-detail" aria-hidden="true"><i className="sk" style={{ height: 38, width: "55%", marginBottom: 18 }}></i><i className="sk" style={{ width: "80%" }}></i><i className="sk" style={{ width: "65%" }}></i><i className="sk" style={{ width: "72%", marginBottom: 22 }}></i>{[0, 1, 2, 3].map((i) => <i key={i} className="sk" style={{ height: 18 }}></i>)}<i className="sk" style={{ height: 60, marginTop: 20 }}></i></div>;
 
 /* Vue Historique : liste des factures + ticket de la facture sélectionnée + annulation */
-export default function Historique({ space, active }) {
+export default function Historique({ space, active, canCancel = true }) {
   const c = space;
   const [q, setQ] = useState(""), [flt, setFlt] = useState("all"), [page, setPage] = useState(1), [sel, setSel] = useState(0);
   const [list, setList] = useState(null), [loading, setLoading] = useState(true), [anim, setAnim] = useState(true);
@@ -77,7 +77,7 @@ export default function Historique({ space, active }) {
             {busy || dLoading ? <SkDetail /> : detail ? <FactureDetail f={detail} space={c} /> : <p className="h-empty">Sélectionnez une facture</p>}
           </div>
           <div className="h-cancel-bar" id="h-foot" hidden={busy || dLoading || !detail}>
-            {cancelled ? <button className="h-btn" type="button" disabled>Facture déjà annulée</button> : <button className="h-btn" type="button" id="h-cancel" onClick={() => setDlg(true)}>Annuler la facture</button>}
+            {cancelled ? <button className="h-btn" type="button" disabled>Facture déjà annulée</button> : canCancel ? <button className="h-btn" type="button" id="h-cancel" onClick={() => setDlg(true)}>Annuler la facture</button> : <button className="h-btn" type="button" disabled title="Action réservée au gérant ou à un compte autorisé">Annulation non autorisée</button>}
           </div>
         </aside>
       </div>

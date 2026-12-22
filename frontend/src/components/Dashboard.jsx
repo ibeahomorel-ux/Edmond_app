@@ -82,7 +82,7 @@ export default function Dashboard({ space, active, onNewSale }) {
             <section className="d-card"><i className="sk" style={{ width: "40%", height: 16 }}></i><i className="sk circ" style={{ width: 140, height: 140, margin: "16px auto" }}></i></section>
           </div>
         </div>
-      ) : err ? <ErrorState message={err} onRetry={() => setRetry((t) => t + 1)} /> : data && (
+      ) : err ? <ErrorState message={err} onRetry={() => setRetry((t) => t + 1)} /> : data && evo && (
         <div className="d-body" key={run}>
           <div className="d-kpis" id="d-kpis">
             {data.kpis.map((k) => (

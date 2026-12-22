@@ -26,8 +26,10 @@ function seoFor(hotel, screen, view, label) {
 const setSeo = ([t, d]) => { document.title = t; document.querySelector('meta[name="description"]')?.setAttribute("content", d); };
 
 /* Application connectée : barre latérale + 3 vues (Facturation, Tableau de bord, Historique) + ticket de facture */
-function Workspace({ space, onLogout }) {
+function Workspace({ space, user, onLogout }) {
   const hotel = useHotel();
+  const canDashboard = user?.role === "gerant" || user?.role === "admin";
+  const canCancel = canDashboard || !!user?.peutAnnuler;
   const [view, setView] = useState("fact");
   const [cart, setCart] = useState({}), [client, setClient] = useState({ name: "", tel: "" });
   const [invoice, setInvoice] = useState(null), [busy, setBusy] = useState(false);
@@ -35,6 +37,7 @@ function Workspace({ space, onLogout }) {
   const [enter, setEnter] = useState(true);
 
   useEffect(() => { const t = setTimeout(() => setEnter(false), 1800); return () => clearTimeout(t); }, []);   // entrée animée
+  useEffect(() => { if (view === "dash" && !canDashboard) setView("fact"); }, [view, canDashboard]);
   const toggle = () => setCollapsed((v) => { const n = !v; try { localStorage.setItem("edmond-side", n ? "1" : "0"); } catch { /* stockage indisponible */ } return n; });
 
   useEffect(() => {
@@ -59,12 +62,12 @@ function Workspace({ space, onLogout }) {
   return (
     <>
       <div className={"app" + (collapsed ? " side-collapsed" : "") + (enter ? " enter" : "")} inert={!!invoice}>
-        <Sidebar view={view} onView={setView} onLogout={logout} collapsed={collapsed} onToggle={toggle} />
+        <Sidebar view={view} onView={setView} onLogout={logout} collapsed={collapsed} onToggle={toggle} canDashboard={canDashboard} />
         <div className="main">
           <Topbar space={space} />
           <Facturation space={space} active={view === "fact"} cart={cart} setCart={setCart} client={client} setClient={setClient} onPrint={openInvoice} busy={busy} />
-          <Dashboard space={space} active={view === "dash"} onNewSale={() => setView("fact")} />
-          <Historique space={space} active={view === "hist"} />
+          {canDashboard && <Dashboard space={space} active={view === "dash"} onNewSale={() => setView("fact")} />}
+          <Historique space={space} active={view === "hist"} canCancel={canCancel} />
         </div>
       </div>
       {invoice && <InvoiceView d={invoice} onBack={endSale} onNew={endSale} onPrint={() => window.print()} />}
@@ -74,17 +77,17 @@ function Workspace({ space, onLogout }) {
 
 /* Écrans : accueil → connexion → application */
 function Screens({ hotel, spaces }) {
-  const [screen, setScreen] = useState("home"), [space, setSpace] = useState(spaces[0]);
+  const [screen, setScreen] = useState("home"), [space, setSpace] = useState(spaces[0]), [user, setUser] = useState(null);
   useEffect(() => { if (screen !== "app") setSeo(seoFor(hotel, screen, null, space.label)); }, [screen, space, hotel]);
   /* Session expirée (réponse 401 du backend) : retour à la connexion */
   useEffect(() => {
-    const h = () => setScreen((s) => (s === "app" ? "login" : s));
+    const h = () => { setUser(null); setScreen((s) => (s === "app" ? "login" : s)); };
     window.addEventListener("ep:unauthorized", h); return () => window.removeEventListener("ep:unauthorized", h);
   }, []);
 
   if (screen === "home") return <Home spaces={spaces} onChoose={(s) => { setSpace(s); setScreen("login"); }} />;
-  if (screen === "login") return <Login space={space} onBack={() => setScreen("home")} onSuccess={() => setScreen("app")} />;
-  return <Workspace key={space.slug} space={space} onLogout={() => setScreen("home")} />;   // la déconnexion ramène à la page d’accueil
+  if (screen === "login") return <Login space={space} onBack={() => setScreen("home")} onSuccess={(u) => { setUser(u); setScreen("app"); }} />;
+  return <Workspace key={space.slug} space={space} user={user} onLogout={() => { setUser(null); setScreen("home"); }} />;   // la déconnexion ramène à la page d’accueil
 }
 
 /* Chargement des données d’amorçage du backend : établissement + espaces de travail */
