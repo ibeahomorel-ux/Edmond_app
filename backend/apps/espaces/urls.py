@@ -1,3 +1,7 @@
-from django.urls import path
-from .views import EspacesView
-urlpatterns=[path("espaces/", EspacesView.as_view())]
+from rest_framework.routers import SimpleRouter
+from .views import EspaceViewSet
+
+router = SimpleRouter()
+router.register("espaces", EspaceViewSet, basename="espaces")
+
+urlpatterns = router.urls

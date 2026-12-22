@@ -1,48 +1,171 @@
 import { useEffect, useRef, useState } from "react";
-import { creerUtilisateur, modifierUtilisateur } from "../../services/api";
-import { ROLES } from "../../services/mappers";
+import { creerUtilisateur, modifierUtilisateur } from "../../services/admin/api";
+import { ROLES } from "../../services/admin/mappers";
 
-/* Création / modification d’un utilisateur : rôle, accès aux espaces, droit d’annuler les factures.
-   Aucune facture n’est jamais supprimée : « annuler » n’est possible que sur une facture non payée, avec un motif (tracé). */
+const IDENTIFIANT_RE = /^[a-z0-9._-]{3,30}$/;
+
+/* Création / modification d’un utilisateur : rôle, accès aux espaces, droit d’annuler les factures. */
 export default function UserDialog({ user, spaces, onClose, onDone }) {
-  const isNew = !user.id, dlg = useRef(null);
-  const [f, setF] = useState({ nom: "", identifiant: "", role: "caissier", espaces: [], actif: true, mdp: "", ...user });
-  const [err, setErr] = useState(""), [busy, setBusy] = useState(false);
-  useEffect(() => { dlg.current.showModal(); }, []);
-  const op = f.role === "caissier" || f.role === "gerant";
-  const set = (k, v) => { setF((x) => ({ ...x, [k]: v })); setErr(""); };
-  const toggleSpace = (s) => set("espaces", f.espaces.includes(s) ? f.espaces.filter((x) => x !== s) : [...f.espaces, s]);
+  const isNew = !user.id;
+  const dlg = useRef(null);
+  const [f, setF] = useState({
+    nom: "",
+    identifiant: "",
+    role: "caissier",
+    espaces: [],
+    annulation: false,
+    actif: true,
+    mdp: "",
+    ...user,
+  });
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    dlg.current?.showModal();
+  }, []);
+
+  const isOp = f.role === "caissier" || f.role === "gerant";
+  const set = (k, v) => {
+    setF((x) => ({ ...x, [k]: v }));
+    setErr("");
+  };
+  const toggleSpace = (s) =>
+    set("espaces", f.espaces.includes(s) ? f.espaces.filter((x) => x !== s) : [...f.espaces, s]);
 
   const submit = async (e) => {
     e.preventDefault();
-    if (isNew && f.mdp.length < 10) { setErr("Le mot de passe initial doit contenir au moins 10 caractères."); return; }
+    const nom = f.nom.trim();
+    const identifiant = f.identifiant.trim().toLowerCase();
+    if (!nom) return setErr("Le nom complet est obligatoire.");
+    if (isNew && !IDENTIFIANT_RE.test(identifiant)) {
+      return setErr("Identifiant invalide : 3 à 30 caractères (minuscules, chiffres, . _ -).");
+    }
+    if (isNew && f.mdp.length < 10) {
+      return setErr("Le mot de passe initial doit contenir au moins 10 caractères.");
+    }
+    if (!isNew && f.mdp && f.mdp.length < 10) {
+      return setErr("Le nouveau mot de passe doit contenir au moins 10 caractères.");
+    }
+    if (isOp && !f.espaces.length) {
+      return setErr("Choisissez au moins un espace pour cet utilisateur.");
+    }
+
     setBusy(true);
-    try { await (isNew ? creerUtilisateur(f) : modifierUtilisateur(user.id, f)); onDone(); }
-    catch (ex) { setBusy(false); setErr(ex.message); }
+    try {
+      const payload = isNew
+        ? {
+            nom,
+            identifiant,
+            role: f.role,
+            espaces: isOp ? f.espaces : [],
+            annulation: f.role === "gerant" || f.role === "admin" ? true : !!f.annulation,
+            actif: f.actif !== false,
+            mdp: f.mdp,
+          }
+        : {
+            nom,
+            role: f.role,
+            espaces: isOp ? f.espaces : [],
+            annulation: f.role === "gerant" || f.role === "admin" ? true : !!f.annulation,
+            actif: f.actif !== false,
+            ...(f.mdp ? { mdp: f.mdp } : {}),
+          };
+      await (isNew ? creerUtilisateur(payload) : modifierUtilisateur(user.id, payload));
+      onDone();
+    } catch (ex) {
+      setBusy(false);
+      setErr(ex.message);
+    }
   };
+
   return (
-    <dialog className="dlg adm-dlg" ref={dlg} aria-labelledby="ud-title" onClose={onClose} onClick={(e) => { if (e.target === dlg.current) dlg.current.close(); }}>
+    <dialog
+      className="adm-dlg"
+      ref={dlg}
+      aria-labelledby="ud-title"
+      onClose={onClose}
+      onClick={(e) => {
+        if (e.target === dlg.current) dlg.current.close();
+      }}
+    >
       <form onSubmit={submit} noValidate>
         <h2 id="ud-title">{isNew ? "Ajouter un utilisateur" : "Modifier l’utilisateur"}</h2>
-        <label>Nom complet<input value={f.nom} maxLength="80" onChange={(e) => set("nom", e.target.value)} autoFocus /></label>
-        <label>Identifiant<input value={f.identifiant} maxLength="30" autoComplete="off" disabled={!isNew} onChange={(e) => set("identifiant", e.target.value.toLowerCase())} placeholder="ex. marie" /></label>
-        <label>{isNew ? "Mot de passe initial" : "Nouveau mot de passe (facultatif)"}<input type="password" autoComplete="new-password" value={f.mdp} onChange={(e) => set("mdp", e.target.value)} placeholder="10 caractères minimum" /></label>
-        <label>Rôle
-          <select value={f.role} onChange={(e) => set("role", e.target.value)}>{Object.entries(ROLES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+        <label>
+          Nom complet
+          <input value={f.nom} maxLength="60" onChange={(e) => set("nom", e.target.value)} autoFocus />
         </label>
-        {op ? (
+        <label>
+          Identifiant
+          <input
+            value={f.identifiant}
+            maxLength="30"
+            autoComplete="off"
+            disabled={!isNew}
+            onChange={(e) => set("identifiant", e.target.value.toLowerCase())}
+            placeholder="ex. marie"
+          />
+        </label>
+        <label>
+          {isNew ? "Mot de passe initial" : "Nouveau mot de passe (facultatif)"}
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={f.mdp}
+            onChange={(e) => set("mdp", e.target.value)}
+            placeholder="10 caractères minimum"
+          />
+        </label>
+        <label>
+          Rôle
+          <select value={f.role} onChange={(e) => set("role", e.target.value)}>
+            {Object.entries(ROLES).map(([k, v]) => (
+              <option key={k} value={k}>{v}</option>
+            ))}
+          </select>
+        </label>
+        {isOp ? (
           <>
-            <fieldset><legend>Accès aux interfaces</legend>
-              <div className="adm-checks">{spaces.map((s) => <label key={s.slug} className="adm-check"><input type="checkbox" checked={f.espaces.includes(s.slug)} onChange={() => toggleSpace(s.slug)} />{s.label}</label>)}</div>
+            <fieldset>
+              <legend>Accès aux interfaces</legend>
+              <div className="adm-checks">
+                {spaces.map((s) => (
+                  <label key={s.slug} className="adm-check">
+                    <input
+                      type="checkbox"
+                      checked={f.espaces.includes(s.slug)}
+                      onChange={() => toggleSpace(s.slug)}
+                    />
+                    {s.label}
+                  </label>
+                ))}
+              </div>
             </fieldset>
-            <label className="adm-check"><input type="checkbox" checked={f.annulation} onChange={(e) => set("annulation", e.target.checked)} />Autoriser l’annulation des factures non payées</label>
-            <p className="adm-note">Une annulation exige un motif.</p>
+            {f.role === "caissier" ? (
+              <>
+                <label className="adm-check">
+                  <input
+                    type="checkbox"
+                    checked={!!f.annulation}
+                    onChange={(e) => set("annulation", e.target.checked)}
+                  />
+                  Autoriser l’annulation des factures
+                </label>
+                <p className="adm-note">Une annulation exige toujours un motif et est tracée.</p>
+              </>
+            ) : (
+              <p className="adm-note">Le gérant accède au tableau de bord et peut annuler les factures de ses espaces.</p>
+            )}
           </>
-        ) : <p className="adm-note">{f.role === "directeur" ? "Le directeur consulte le tableau de bord de tous les espaces, en lecture seule." : "L’administrateur accède uniquement à cette page d’administration."}</p>}
-        <p className="dlg-err" role="alert">{err}</p>
-        <div className="dlg-actions">
-          <button type="button" className="h-btn" onClick={() => dlg.current.close()}>Annuler</button>
-          <button type="submit" className="h-btn primary" disabled={busy}>{isNew ? "Créer le compte" : "Enregistrer"}</button>
+        ) : (
+          <p className="adm-note">L’administrateur gère les utilisateurs, les sessions, les chambres et les produits.</p>
+        )}
+        <p className="adm-dlg-err" role="alert">{err}</p>
+        <div className="adm-dlg-actions">
+          <button type="button" className="adm-btn" onClick={() => dlg.current.close()}>Annuler</button>
+          <button type="submit" className={"adm-btn adm-primary" + (busy ? " adm-loading" : "")} disabled={busy}>
+            {isNew ? "Créer le compte" : "Enregistrer"}
+          </button>
         </div>
       </form>
     </dialog>

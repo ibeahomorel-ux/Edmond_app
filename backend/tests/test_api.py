@@ -1,44 +1,454 @@
 import pytest
+from django.utils import timezone
 from rest_framework.test import APIClient
-from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.audit.models import JournalAudit
 from apps.catalogue.models import Categorie, Produit
-from apps.comptes.models import AccesEspace, Utilisateur
+from apps.comptes.models import AccesEspace, SessionUtilisateur, Utilisateur
 from apps.espaces.models import Espace
+from apps.etablissement.models import Etablissement
+from apps.facturation.models import Facture
+
+MOT_DE_PASSE_FORT = "EspacePro!2026-Securise"
 
 
 @pytest.fixture
-def espace(db):
-    return Espace.objects.create(slug="terrasse", nom="Terrasse", type="produits")
+def etablissement(db):
+    return Etablissement.objects.create(
+        pk=1, nom="Hôtel Edmond", slogan="Excellence", adresse="Brazzaville", ville="Brazzaville"
+    )
 
 
 @pytest.fixture
-def utilisateur(espace):
-    user=Utilisateur.objects.create_user(username="caissier", password="motdepasse-solide")
-    AccesEspace.objects.create(utilisateur=user, espace=espace, role="caissier")
+def espaces(db):
+    reception = Espace.objects.create(slug="reception", nom="Réception", type="chambres", ordre=1)
+    lounge = Espace.objects.create(slug="lounge-bar", nom="Lounge-Bar", type="produits", ordre=2)
+    terrasse = Espace.objects.create(slug="terrasse", nom="Terrasse", type="produits", ordre=3)
+    return {"reception": reception, "lounge-bar": lounge, "terrasse": terrasse}
+
+
+@pytest.fixture
+def caissier_terrasse(espaces):
+    user = Utilisateur.objects.create_user(
+        username="caissier", password=MOT_DE_PASSE_FORT, nom_affiche="Caissier Test"
+    )
+    AccesEspace.objects.create(
+        utilisateur=user, espace=espaces["terrasse"], role="caissier", peut_annuler_factures=False
+    )
     return user
 
 
-def client_auth(user):
-    client=APIClient(); client.credentials(HTTP_AUTHORIZATION=f"Bearer {RefreshToken.for_user(user).access_token}")
+@pytest.fixture
+def gerant_terrasse(espaces):
+    user = Utilisateur.objects.create_user(
+        username="gerant", password=MOT_DE_PASSE_FORT, nom_affiche="Gérant Test"
+    )
+    AccesEspace.objects.create(utilisateur=user, espace=espaces["terrasse"], role="gerant")
+    return user
+
+
+@pytest.fixture
+def admin_user(espaces):
+    user = Utilisateur.objects.create_user(
+        username="admin", password=MOT_DE_PASSE_FORT, nom_affiche="Admin Test"
+    )
+    AccesEspace.objects.create(utilisateur=user, espace=espaces["terrasse"], role="admin")
+    return user
+
+
+def client_session(username, password=MOT_DE_PASSE_FORT, espace=None, admin=False):
+    client = APIClient(enforce_csrf_checks=True)
+    csrf_resp = client.get("/api/auth/csrf/")
+    assert csrf_resp.status_code == 200
+    token = client.cookies["csrftoken"].value
+    if admin:
+        resp = client.post(
+            "/api/auth/connexion-admin/",
+            {"identifiant": username, "mot_de_passe": password},
+            format="json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+    else:
+        resp = client.post(
+            "/api/auth/connexion/",
+            {"espace": espace, "identifiant": username, "mot_de_passe": password},
+            format="json",
+            HTTP_X_CSRFTOKEN=token,
+        )
+    assert resp.status_code == 200, resp.content
+    client.csrf_token = client.cookies["csrftoken"].value
     return client
 
 
-def test_espace_protege_requiert_jwt():
-    assert APIClient().get("/api/espaces/inconnu/produits/").status_code == 401
+def headers(client, extra=None):
+    data = {"HTTP_X_CSRFTOKEN": client.csrf_token}
+    if extra:
+        data.update(extra)
+    return data
 
 
-def test_facture_ignore_les_prix_client(utilisateur, espace):
-    categorie=Categorie.objects.create(espace=espace, nom="Boissons")
-    produit=Produit.objects.create(espace=espace, categorie=categorie, nom="Jus", prix=3000)
-    response=client_auth(utilisateur).post("/api/espaces/terrasse/factures/", {"lignes":[{"produit":produit.pk,"quantite":2}]}, format="json", HTTP_IDEMPOTENCY_KEY="b1f6c8de-0c1a-4f6e-9d57-3a2f6d9a1a11")
-    assert response.status_code == 201
-    assert response.json()["total"] == 6000
+# ---------- 1. Routes publiques & protection CSRF ----------
+
+def test_routes_publiques(etablissement, espaces):
+    client = APIClient()
+    assert client.get("/api/etablissement/").status_code == 200
+    r = client.get("/api/espaces/")
+    assert r.status_code == 200
+    assert [e["slug"] for e in r.json()] == ["reception", "lounge-bar", "terrasse"]
 
 
-def test_caissier_ne_peut_annuler(utilisateur, espace):
-    categorie=Categorie.objects.create(espace=espace, nom="Boissons")
-    produit=Produit.objects.create(espace=espace, categorie=categorie, nom="Jus", prix=3000)
-    client=client_auth(utilisateur)
-    facture=client.post("/api/espaces/terrasse/factures/", {"lignes":[{"produit":produit.pk,"quantite":1}]}, format="json", HTTP_IDEMPOTENCY_KEY="b1f6c8de-0c1a-4f6e-9d57-3a2f6d9a1a12").json()
-    assert client.post(f"/api/espaces/terrasse/factures/{facture['id']}/annuler/", {"raison":"test"}, format="json").status_code == 403
+def test_session_protege_et_csrf_exige(caissier_terrasse):
+    client = APIClient(enforce_csrf_checks=True)
+    assert client.get("/api/espaces/terrasse/produits/").status_code == 403
+    assert client.get("/api/auth/session/").status_code == 403
+    # Login sans jeton CSRF refusé en JSON
+    resp = client.post(
+        "/api/auth/connexion/",
+        {"espace": "terrasse", "identifiant": "caissier", "mot_de_passe": MOT_DE_PASSE_FORT},
+        format="json",
+    )
+    assert resp.status_code == 403
+    assert "erreur" in resp.json()
+
+
+def test_cookie_session_httponly_et_samesite(caissier_terrasse):
+    client = APIClient(enforce_csrf_checks=True)
+    client.get("/api/auth/csrf/")
+    token = client.cookies["csrftoken"].value
+    resp = client.post(
+        "/api/auth/connexion/",
+        {"espace": "terrasse", "identifiant": "caissier", "mot_de_passe": MOT_DE_PASSE_FORT},
+        format="json",
+        HTTP_X_CSRFTOKEN=token,
+    )
+    assert resp.status_code == 200
+    cookie = resp.cookies["sessionid"]
+    assert cookie["httponly"] is True
+    assert cookie["samesite"] == "Strict"
+    # Session courante accessible
+    me = client.get("/api/auth/session/")
+    assert me.status_code == 200
+    assert me.json()["espace"] == "terrasse"
+    # Déconnexion révoque la session
+    csrf2 = client.cookies["csrftoken"].value
+    assert client.post("/api/auth/deconnexion/", HTTP_X_CSRFTOKEN=csrf2).status_code == 204
+    assert client.get("/api/auth/session/").status_code == 403
+
+
+# ---------- 2. Isolation entre espaces & Facturation ----------
+
+def test_isolation_inter_espaces(caissier_terrasse, espaces):
+    client = client_session("caissier", espace="terrasse")
+    assert client.get("/api/espaces/terrasse/produits/").status_code == 200
+    assert client.get("/api/espaces/reception/produits/").status_code == 403
+    assert client.get("/api/espaces/reception/factures/").status_code == 403
+    assert client.get("/api/espaces/terrasse/tableau-de-bord/").status_code == 403
+
+
+def test_facture_ignore_prix_client_et_idempotence(caissier_terrasse, espaces):
+    cat = Categorie.objects.create(espace=espaces["terrasse"], nom="Boissons")
+    prod = Produit.objects.create(espace=espaces["terrasse"], categorie=cat, nom="Jus", prix=3000)
+    client = client_session("caissier", espace="terrasse")
+    key = "b1f6c8de-0c1a-4f6e-9d57-3a2f6d9a1a11"
+    r1 = client.post(
+        "/api/espaces/terrasse/factures/",
+        {"lignes": [{"produit": prod.pk, "quantite": 2}]},
+        format="json",
+        **headers(client, {"HTTP_IDEMPOTENCY_KEY": key}),
+    )
+    assert r1.status_code == 201
+    assert r1.json()["total"] == 6000
+    # Rejeu idempotent : pas de doublon
+    r2 = client.post(
+        "/api/espaces/terrasse/factures/",
+        {"lignes": [{"produit": prod.pk, "quantite": 2}]},
+        format="json",
+        **headers(client, {"HTTP_IDEMPOTENCY_KEY": key}),
+    )
+    assert r2.status_code == 200
+    assert r2.json()["id"] == r1.json()["id"]
+    assert Facture.objects.count() == 1
+    # Champ inconnu rejeté (mass assignment)
+    r3 = client.post(
+        "/api/espaces/terrasse/factures/",
+        {"total": 1, "lignes": [{"produit": prod.pk, "quantite": 1}]},
+        format="json",
+        **headers(client),
+    )
+    assert r3.status_code == 400
+
+
+def test_permissions_annulation_facture(caissier_terrasse, gerant_terrasse, espaces):
+    cat = Categorie.objects.create(espace=espaces["terrasse"], nom="Boissons")
+    prod = Produit.objects.create(espace=espaces["terrasse"], categorie=cat, nom="Jus", prix=3000)
+    c_client = client_session("caissier", espace="terrasse")
+    facture = c_client.post(
+        "/api/espaces/terrasse/factures/",
+        {"lignes": [{"produit": prod.pk, "quantite": 1}]},
+        format="json",
+        **headers(c_client),
+    ).json()
+    assert (
+        c_client.post(
+            f"/api/espaces/terrasse/factures/{facture['id']}/annuler/",
+            {"raison": "Erreur"},
+            format="json",
+            **headers(c_client),
+        ).status_code
+        == 403
+    )
+
+    # Le gérant peut annuler, mais pas deux fois (409)
+    g_client = client_session("gerant", espace="terrasse")
+    ok = g_client.post(
+        f"/api/espaces/terrasse/factures/{facture['id']}/annuler/",
+        {"raison": "Erreur de saisie"},
+        format="json",
+        **headers(g_client),
+    )
+    assert ok.status_code == 200
+    assert ok.json()["statut"] == "annulee"
+    dup = g_client.post(
+        f"/api/espaces/terrasse/factures/{facture['id']}/annuler/",
+        {"raison": "Autre motif"},
+        format="json",
+        **headers(g_client),
+    )
+    assert dup.status_code == 409
+
+    # Caissier explicitement autorisé peut annuler
+    AccesEspace.objects.filter(utilisateur=caissier_terrasse).update(peut_annuler_factures=True)
+    f2 = c_client.post(
+        "/api/espaces/terrasse/factures/",
+        {"lignes": [{"produit": prod.pk, "quantite": 1}]},
+        format="json",
+        **headers(c_client),
+    ).json()
+    c_client2 = client_session("caissier", espace="terrasse")
+    assert (
+        c_client2.post(
+            f"/api/espaces/terrasse/factures/{f2['id']}/annuler/",
+            {"raison": "Demande client"},
+            format="json",
+            **headers(c_client2),
+        ).status_code
+        == 200
+    )
+
+
+def test_tableau_de_bord_et_evolution(gerant_terrasse, espaces):
+    cat = Categorie.objects.create(espace=espaces["terrasse"], nom="Boissons")
+    prod = Produit.objects.create(espace=espaces["terrasse"], categorie=cat, nom="Eau", prix=1000)
+    client = client_session("gerant", espace="terrasse")
+    client.post(
+        "/api/espaces/terrasse/factures/",
+        {"lignes": [{"produit": prod.pk, "quantite": 3}]},
+        format="json",
+        **headers(client),
+    )
+    dash = client.get("/api/espaces/terrasse/tableau-de-bord/")
+    assert dash.status_code == 200
+    assert dash.json()["kpis"][0]["valeur"] == 3000
+    for periode, attendu in [("jour", 7), ("semaine", 6), ("mois", 6)]:
+        evo = client.get(f"/api/espaces/terrasse/tableau-de-bord/evolution/?periode={periode}")
+        assert evo.status_code == 200
+        assert len(evo.json()["points"]) == attendu
+        assert all(p["libelle"] for p in evo.json()["points"])
+
+
+# ---------- 3. Administration : Auth, Utilisateurs, Sessions ----------
+
+def test_admin_auth_et_permissions(caissier_terrasse, admin_user):
+    c = APIClient(enforce_csrf_checks=True)
+    c.get("/api/auth/csrf/")
+    csrf = c.cookies["csrftoken"].value
+    # Un caissier ne peut pas se connecter sur /auth/connexion-admin/
+    r = c.post(
+        "/api/auth/connexion-admin/",
+        {"identifiant": "caissier", "mot_de_passe": MOT_DE_PASSE_FORT},
+        format="json",
+        HTTP_X_CSRFTOKEN=csrf,
+    )
+    assert r.status_code == 401
+    # Un caissier connecté ne peut pas appeler /admin-api/utilisateurs/
+    cc = client_session("caissier", espace="terrasse")
+    assert cc.get("/api/admin-api/utilisateurs/").status_code == 403
+
+
+def test_admin_utilisateurs_crud_et_securite(admin_user, espaces):
+    client = client_session("admin", admin=True)
+    # Mot de passe obligatoire à la création
+    bad = client.post(
+        "/api/admin-api/utilisateurs/",
+        {"nom": "Marie", "identifiant": "marie", "role": "caissier", "espaces": ["terrasse"]},
+        format="json",
+        **headers(client),
+    )
+    assert bad.status_code == 400
+    # Création valide
+    ok = client.post(
+        "/api/admin-api/utilisateurs/",
+        {
+            "nom": "Marie K.",
+            "identifiant": "marie",
+            "role": "caissier",
+            "espaces": ["terrasse"],
+            "peut_annuler_factures": True,
+            "mot_de_passe": MOT_DE_PASSE_FORT,
+        },
+        format="json",
+        **headers(client),
+    )
+    assert ok.status_code == 201
+    uid = ok.json()["id"]
+    assert ok.json()["peut_annuler_factures"] is True
+    # Doublon identifiant -> 409
+    dup = client.post(
+        "/api/admin-api/utilisateurs/",
+        {
+            "nom": "Marie Bis",
+            "identifiant": "marie",
+            "role": "caissier",
+            "espaces": ["terrasse"],
+            "mot_de_passe": MOT_DE_PASSE_FORT,
+        },
+        format="json",
+        **headers(client),
+    )
+    assert dup.status_code == 409
+    # Impossible de se désactiver soi-même -> 409
+    self_off = client.patch(
+        f"/api/admin-api/utilisateurs/{admin_user.id}/",
+        {"actif": False},
+        format="json",
+        **headers(client),
+    )
+    assert self_off.status_code == 409
+    # Impossible de rétrograder le dernier admin actif -> 409
+    demote = client.patch(
+        f"/api/admin-api/utilisateurs/{admin_user.id}/",
+        {"role": "caissier", "espaces": ["terrasse"]},
+        format="json",
+        **headers(client),
+    )
+    assert demote.status_code == 409
+    # Désactiver un utilisateur révoque immédiatement sa session
+    marie_client = client_session("marie", espace="terrasse")
+    assert marie_client.get("/api/auth/session/").status_code == 200
+    off = client.patch(
+        f"/api/admin-api/utilisateurs/{uid}/",
+        {"actif": False},
+        format="json",
+        **headers(client),
+    )
+    assert off.status_code == 200
+    assert marie_client.get("/api/auth/session/").status_code == 403
+
+
+def test_admin_sessions_supervision_et_revocation(admin_user, gerant_terrasse):
+    g_client = client_session("gerant", espace="terrasse")
+    a_client = client_session("admin", admin=True)
+    sessions = a_client.get("/api/admin-api/sessions/").json()
+    gerant_sess = next(s for s in sessions if s["utilisateur"]["nom"] == "Gérant Test")
+    assert gerant_sess["utilisateur"]["role"] == "gerant"
+    assert gerant_sess["espace"] == "terrasse"
+    assert (
+        a_client.post(
+            f"/api/admin-api/sessions/{gerant_sess['id']}/revoquer/",
+            **headers(a_client),
+        ).status_code
+        == 204
+    )
+    assert g_client.get("/api/auth/session/").status_code == 403
+
+
+# ---------- 4. Administration : Chambres & Produits ----------
+
+def test_admin_chambres_prix_et_immuabilite_facture(admin_user, espaces):
+    a_client = client_session("admin", admin=True)
+    cat = a_client.post(
+        "/api/admin-api/categories-chambres/",
+        {"nom": "Standard", "prix_nuit": 25000},
+        format="json",
+        **headers(a_client),
+    )
+    assert cat.status_code == 201
+    cid = cat.json()["id"]
+    ch = a_client.post(
+        "/api/admin-api/chambres/",
+        {"numero": "101", "categorie": cid},
+        format="json",
+        **headers(a_client),
+    )
+    assert ch.status_code == 201
+    assert ch.json()["prix_nuit"] == 25000
+    # Numéro en double -> 409
+    assert (
+        a_client.post(
+            "/api/admin-api/chambres/",
+            {"numero": "101", "categorie": cid},
+            format="json",
+            **headers(a_client),
+        ).status_code
+        == 409
+    )
+    # Suppression de catégorie utilisée -> 409
+    assert a_client.delete(f"/api/admin-api/categories-chambres/{cid}/", **headers(a_client)).status_code == 409
+
+    # Émettre une facture à 25 000 FCFA
+    AccesEspace.objects.create(utilisateur=admin_user, espace=espaces["reception"], role="admin")
+    rec_client = client_session("admin", espace="reception")
+    fac = rec_client.post(
+        "/api/espaces/reception/factures/",
+        {"client": {"nom": "Jean Test", "telephone": "061234567"}, "lignes": [{"produit": ch.json()["id"], "quantite": 2}]},
+        format="json",
+        **headers(rec_client),
+    ).json()
+    assert fac["total"] == 50000
+
+    # Changer le prix de la catégorie -> propage aux chambres mais PAS à la facture déjà émise
+    upd = a_client.patch(
+        f"/api/admin-api/categories-chambres/{cid}/",
+        {"prix_nuit": 30000},
+        format="json",
+        **headers(a_client),
+    )
+    assert upd.status_code == 200
+    rooms = a_client.get("/api/admin-api/chambres/").json()
+    assert rooms[0]["prix_nuit"] == 30000
+    assert Facture.objects.get(pk=fac["id"]).total == 50000
+    assert JournalAudit.objects.filter(action=JournalAudit.Action.PRIX_MODIFIE).exists()
+
+
+def test_admin_produits_multi_espaces(admin_user, espaces):
+    a_client = client_session("admin", admin=True)
+    cat = a_client.post(
+        "/api/admin-api/categories-produits/",
+        {"nom": "Boissons"},
+        format="json",
+        **headers(a_client),
+    )
+    assert cat.status_code == 201
+    cid = cat.json()["id"]
+    prod = a_client.post(
+        "/api/admin-api/produits/",
+        {"nom": "Jus Naturel", "categorie": cid, "prix": 1500, "espaces": ["lounge-bar", "terrasse"]},
+        format="json",
+        **headers(a_client),
+    )
+    assert prod.status_code == 201
+    pid = prod.json()["id"]
+    assert prod.json()["espaces"] == ["lounge-bar", "terrasse"]
+    # Retirer lounge-bar -> seul terrasse reste actif (sans suppression)
+    upd = a_client.patch(
+        f"/api/admin-api/produits/{pid}/",
+        {"espaces": ["terrasse"]},
+        format="json",
+        **headers(a_client),
+    )
+    assert upd.status_code == 200
+    assert upd.json()["espaces"] == ["terrasse"]
+    assert Produit.objects.filter(nom="Jus Naturel").count() == 2
+    assert Produit.objects.get(espace=espaces["lounge-bar"], nom="Jus Naturel").actif is False
+    # Suppression de catégorie utilisée -> 409
+    assert a_client.delete(f"/api/admin-api/categories-produits/{cid}/", **headers(a_client)).status_code == 409

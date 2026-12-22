@@ -1,3 +1,7 @@
-from django.urls import path
-from .views import EvolutionView, TableauBordView
-urlpatterns=[path("tableau-de-bord/", TableauBordView.as_view()), path("tableau-de-bord/evolution/", EvolutionView.as_view())]
+from rest_framework.routers import SimpleRouter
+from .views import TableauBordViewSet
+
+router = SimpleRouter()
+router.register("tableau-de-bord", TableauBordViewSet, basename="espace-tableau-de-bord")
+
+urlpatterns = router.urls

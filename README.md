@@ -1,46 +1,54 @@
-# Espace Pro – application React
+# Espace Pro – Frontend React & Backend Django
 
-Même interface, mêmes animations et mêmes pages que la maquette HTML (accueil, connexion, facturation, tableau de bord, historique, ticket 80 mm, annulation de facture), transformées en application React (Vite).
+Application de caisse, facturation, tableau de bord et administration (Hôtel Edmond).
 
-## Démarrer
+- **Frontend** : React 19, Vite 6, `react-icons` (Lucide), CSS modulaire.
+- **Backend** : Python / Django 5.2, Django REST Framework 3.16 (ViewSets & Routers), `drf-spectacular` (OpenAPI 3 / Swagger UI), `django-axes`, `argon2-cffi`, `django-cors-headers`.
+- **Authentification** : Sessions Django uniques + cookies sécurisés (`HttpOnly`, `SameSite=Strict`, `Secure` en production) + protection CSRF (`X-CSRFToken`). Le système JWT précédent a été retiré de l'exécution pour éviter deux mécanismes concurrents.
+
+## Démarrer en développement
+
+### 1. Backend Django
+```bash
+cd backend
+cp .env.example .env
+python manage.py migrate
+python manage.py charger_donnees_demo   # DEBUG=True uniquement
+python manage.py runserver 127.0.0.1:8000
+```
+Documentation interactive Swagger UI (DEBUG uniquement) :
+- `http://127.0.0.1:8000/api/docs/`
+- Schéma OpenAPI : `http://127.0.0.1:8000/api/schema/`
+
+### 2. Frontend React
 ```bash
 cd frontend
+cp .env.example .env.local   # VITE_API_MODE=http (ou demo)
 npm install
-npm run dev        # développement : http://localhost:5173
-npm run build      # production : dossier dist/
+npm run dev                  # http://localhost:5173
+npm run build                # build de production dans dist/
 ```
+En développement, Vite proxifie `/api` vers `http://127.0.0.1:8000` (same-origin, cookies de session et CSRF transmis nativement).
 
-## Structure
+## Module Administration (`/admin`)
+
+Accessible via `/admin` (ou `#/admin` sur hébergement statique) avec 4 onglets :
+1. **Utilisateurs** : création, modification, réinitialisation du mot de passe (≥ 10 car.), rôles (`caissier`, `gerant`, `admin`), accès aux espaces, droit `peut_annuler_factures`, activation/désactivation (révoque immédiatement les sessions).
+2. **Connectés** : suivi en temps réel (actualisé toutes les 20 s) des sessions actives (rôle, espace, début, dernière activité) et révocation immédiate.
+3. **Chambres** : catégories de chambres (prix par nuit propagé automatiquement aux chambres, sans modifier les factures émises) et gestion des chambres.
+4. **Produits** : catégories de produits et produits multi-espaces (retrait/remise en vente sans suppression).
+
+## Documentation API & sécurité
+
+Voir [API.md](API.md) pour la liste complète des endpoints, serializers, ViewSets, permissions, migrations et variables d'environnement.
+
+## Tests
+
+```bash
+cd backend
+pytest -v
+python manage.py spectacular --validate --fail-on-warn
+
+cd ../frontend
+npm run build
 ```
-frontend/src/
-  main.jsx                 point d’entrée + import des feuilles de style (ordre important)
-  App.jsx                  écrans (accueil → connexion → application), SEO des titres, ticket
-  styles/                  CSS d’origine découpé en 17 fichiers (+ 00-react.css)
-  assets/                  logo
-  services/api.js          fonctions appelées par les composants (une par route)
-  services/http.js         transport HTTP (CSRF, session/jeton, erreurs)
-  services/mappers.js      JSON du backend → modèle de l’interface
-  services/demo/           faux backend de démonstration (mêmes routes et JSON que Django)
-  context.jsx              établissement + espaces reçus du backend
-  components/              Home, Login, Shell (barre latérale + haut), Facturation,
-                           Dashboard, Historique, CancelDialog, InvoiceView, Receipt, Counter
-```
-
-## Brancher le backend Django
-Toutes les données métier passent par `frontend/src/services/api.js`. Deux modes, choisis avec `frontend/.env.local` (voir `frontend/.env.example`) :
-- `VITE_API_MODE=demo` (défaut) : faux backend intégré (`frontend/src/services/demo/`), aucun serveur nécessaire.
-- `VITE_API_MODE=http` : appels réels vers Django (`VITE_API_URL`, `/api` par défaut, avec proxy Vite vers `127.0.0.1:8000`).
-
-**`API.md` liste les données qui viennent du backend, les routes à créer et le JSON attendu.** Le mode démo répond aux mêmes routes.
-Les erreurs réseau/serveur s’affichent dans l’interface avec un bouton « Réessayer » ; une réponse 401 ramène à la connexion.
-
-## Comportements à connaître
-- Mode démo : tout identifiant et mot de passe non vides sont acceptés ; les factures vivent en mémoire (perdues au rechargement).
-- « Imprimer la facture » enregistre la facture sur le serveur puis ouvre le ticket 80 mm ; au retour, la caisse repart vide (pas de doublon).
-- La barre latérale réduite est mémorisée (localStorage).
-
-## Icônes
-Les icônes viennent de la bibliothèque **Lucide** via `react-icons` (`npm install` la télécharge). Elles sont toutes
-centralisées dans `frontend/src/icons.jsx` : pour changer une icône, modifiez l’import à cet endroit
-(catalogue : https://react-icons.github.io/react-icons/icons/lu/). Les icônes de produits sont associées au nom du produit
-(`ProductIcon`), celles des chambres au standing.

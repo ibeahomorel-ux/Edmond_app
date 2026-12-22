@@ -88,8 +88,9 @@ function Screens({ hotel, spaces }) {
 }
 
 /* Chargement des données d’amorçage du backend : établissement + espaces de travail */
-export default function App() {
-  if (/\/admin\/?$/.test(location.pathname) || /^#\/admin\/?$/.test(location.hash)) return <Admin />;
+const isAdminUrl = () => /\/admin\/?$/.test(location.pathname) || /^#\/admin\/?$/.test(location.hash);
+
+function PublicApp() {
   const [boot, setBoot] = useState(null), [err, setErr] = useState(""), [retry, setRetry] = useState(0);
   useEffect(() => {
     let alive = true; setErr("");
@@ -105,5 +106,9 @@ export default function App() {
     </div>
   );
   return <BootContext.Provider value={boot}><Screens hotel={boot.hotel} spaces={boot.spaces} /></BootContext.Provider>;
+}
+
+export default function App() {
+  return isAdminUrl() ? <Admin /> : <PublicApp />;
 }
 

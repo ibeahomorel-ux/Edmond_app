@@ -21,7 +21,7 @@ class Command(BaseCommand):
             noms=["Standard","Confort","Suite","VIP"] if espace==reception else (["Boissons","Desserts","Autres"] if espace==lounge else ["Boissons","Plats","Desserts","Autres"])
             for ordre,nom in enumerate(noms): Categorie.objects.get_or_create(espace=espace, nom=nom, defaults={"ordre":ordre})
         for categorie, premier, nb, prix in [("Standard",101,10,25000),("Confort",201,6,35000),("Suite",301,4,60000),("VIP",401,4,90000)]:
-            cat=Categorie.objects.get(espace=reception,nom=categorie)
+            cat,_=Categorie.objects.update_or_create(espace=reception,nom=categorie,defaults={"prix_nuit":prix})
             for n in range(premier,premier+nb): Produit.objects.get_or_create(espace=reception,nom=f"{categorie} {n}",defaults={"categorie":cat,"prix":prix})
         for espace in (lounge,terrasse):
             for nom,prix,categorie in PRODUITS:

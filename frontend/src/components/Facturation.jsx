@@ -53,7 +53,7 @@ export default function Facturation({ space, active, cart, setCart, client, setC
   const act = (kind, n) => {
     if (kind === "del") { setCart((o) => { const { [n]: _, ...r } = o; return r; }); return; }
     setFlash({ n, k: "upd", id: ++flashId.current });
-    setCart((o) => ({ ...o, [n]: { ...o[n], qty: kind === "inc" ? o[n].qty + 1 : Math.max(1, o[n].qty - 1) } }));   // minimum 1 : pour retirer, utiliser ✕
+    setCart((o) => ({ ...o, [n]: { ...o[n], qty: kind === "inc" ? Math.min(99, o[n].qty + 1) : Math.max(1, o[n].qty - 1) } }));   // borné à [1, 99] comme le backend
   };
   const rows = Object.values(cart), total = rows.reduce((s, l) => s + l.p * l.qty, 0);
 

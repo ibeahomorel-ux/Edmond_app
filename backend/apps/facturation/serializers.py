@@ -1,3 +1,4 @@
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 from apps.core.serializers import StrictSerializerMixin
 from .models import Facture
@@ -42,6 +43,9 @@ class FactureDetailSerializer(serializers.ModelSerializer):
     client=serializers.SerializerMethodField(); serveur=serializers.CharField(source="emise_par.nom_public", read_only=True)
     lignes=serializers.SerializerMethodField(); annulation=serializers.SerializerMethodField()
     class Meta: model=Facture; fields=["id", "numero", "date_iso", "statut", "client", "serveur", "lignes", "total", "annulation"]
+    @extend_schema_field(serializers.DictField())
     def get_client(self, obj): return {"nom": obj.client_nom, "telephone": obj.client_telephone}
+    @extend_schema_field(serializers.ListField(child=serializers.DictField()))
     def get_lignes(self, obj): return [{"nom": x.nom, "quantite": x.quantite, "prix": x.prix_unitaire} for x in obj.lignes.all()]
+    @extend_schema_field(serializers.DictField(allow_null=True))
     def get_annulation(self, obj): return None if obj.statut == Facture.Statut.PAYEE else {"raison": obj.annulation_raison, "date_iso": obj.annulee_le.isoformat()}
