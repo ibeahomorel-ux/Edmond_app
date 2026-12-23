@@ -42,7 +42,7 @@
 .inv-sum-total b{font-size:19px}
 .inv-foot{text-align:center;font-weight:700;display:grid;gap:1px}
 .inv-foot p{margin:0}
-.inv-preview-note{width:min(520px,100%);margin:0;padding:8px 14px;border-radius:var(--r-md);border:1px solid color-mix(in srgb,var(--primary) 24%,var(--line));background:var(--primary-soft);color:var(--title);font-size:13px;font-weight:600;text-align:center}
+.inv-preview-note{width:min(520px,100%);margin:0;padding:10px 16px;border-radius:var(--r-md);border:1px solid color-mix(in srgb,var(--primary) 24%,var(--line));background:var(--primary-soft);color:var(--title);font-size:13px;font-weight:600;line-height:1.5;text-align:center;text-wrap:balance}
 .inv-confirm-body{display:grid;gap:12px;padding:24px}
 .inv-confirm-question{margin:0;font-size:15px;font-weight:600;color:var(--text)}
 .inv-confirm-body .dlg-sub{margin-top:0;line-height:1.45}

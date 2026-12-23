@@ -2,19 +2,23 @@
 /* ----- 8.17 Textes SEO : accueil, formulaire, titres ----- */
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .invoice-head h2{font-size:inherit;font-weight:inherit}
-.home-intro{max-width:640px}
+.home-intro{width:min(900px,100%);max-width:900px}
 .kicker{color:var(--primary);font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.08em;margin:0!important}
-.home-intro h1{margin:6px 0 10px;line-height:1.2}
-.space-name{font-size:18px}
-.space-desc{font-weight:500;font-size:13px;color:var(--muted);text-align:center}
+.home-intro h1{margin:0 0 14px;line-height:1.12;letter-spacing:-.025em;text-wrap:balance}
+.home-main .home-intro p.home-lead{max-width:74ch;width:100%;margin:0 auto;font-size:clamp(15px,1.2vw,17px);line-height:1.6;color:var(--muted);text-wrap:balance}
+.home-main .home-intro p.home-lead b{color:var(--text);font-weight:600}
+.home-main p.home-note{max-width:60ch;margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.space{--txt-w:220px}
+.space-name{font-size:18px;line-height:1.25;text-wrap:balance}
+.space-desc{font-weight:500;font-size:13.5px;line-height:1.5;color:var(--muted);text-align:center;text-wrap:balance;max-width:28ch}
 .home-feats{width:min(960px,100%)}
 .home-feats h2{font-size:18px;font-weight:800;margin-bottom:14px}
 .home-feats ul{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;text-align:left}
 .home-feats li{background:var(--surface);border-radius:var(--r-md);padding:14px 16px;display:grid;gap:4px;box-shadow:var(--shadow)}
 .home-feats li span{color:var(--muted);font-size:13px}
 .home-foot{color:var(--muted);font-size:12px;padding-bottom:6px}
-.login-help{text-align:center}
-@media (max-width:760px){.home-feats ul{grid-template-columns:1fr}.space .ico{grid-row:span 3}.space-desc{text-align:left}}
+.login-help{text-align:left;padding-top:12px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--muted)}
+@media (max-width:760px){.home-feats ul{grid-template-columns:1fr}.space .ico{grid-row:span 3}.space-desc{text-align:center;max-width:34ch}.home-main .home-intro p.home-lead{max-width:46ch}}
 
 /* ----- 8.16 Accessibilité : aucune animation si « réduire les animations » est activé ----- */
 @media (prefers-reduced-motion:reduce){

@@ -4,8 +4,8 @@
    ========================================================= */
 .app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;gap:var(--gap);height:100%;padding:12px}
 .main{display:grid;grid-template-rows:auto 1fr;gap:var(--gap);min-width:0;min-height:0}
-/* zone de travail : produits (flexible) | facture (largeur fixe) */
-.workspace{display:grid;grid-template-columns:1fr 340px;gap:var(--gap);min-height:0}
+/* zone de travail : produits (flexible) | facture (largeur confortable) */
+.workspace{display:grid;grid-template-columns:1fr 364px;gap:var(--gap);min-height:0}
 
 /* =========================================================
    3. SIDEBAR

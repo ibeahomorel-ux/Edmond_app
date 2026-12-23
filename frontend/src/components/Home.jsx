@@ -1,16 +1,19 @@
 import { IcReception, IcLounge, IcTerrasse, IcArrowRight, IcChart } from "../icons";
+import { useHotel } from "../context";
 
 const ICONS = { reception: IcReception, lounge: IcLounge, terrasse: IcTerrasse };
 
 /* Page d’accueil : choix de l’espace de travail */
 export default function Home({ spaces, onChoose, onDirection }) {
+  const hotel = useHotel();
   return (
     <section className="home" id="view-home" aria-label="Accueil">
       <main className="home-main">
         <div className="home-intro">
-          <h1>Bienvenue sur <span className="brand brand-inline" aria-label="Espace Pro">
-            <span className="brand-full" aria-hidden="true">Espace<em>Pro</em></span></span></h1>
-          <p>Gérez les encaissements, les réservations et le pilotage de votre établissement depuis un seul endroit.<br />Sélectionnez votre espace pour commencer.</p>
+          <h1>Bienvenue sur <span className="brand brand-inline" aria-label="Espace Pro"><span className="brand-full" aria-hidden="true">Espace<em>Pro</em></span></span></h1>
+          <p className="home-lead">
+           Sélectionnez votre espace pour commencer.
+          </p>
         </div>
         <div className="home-cards cards-4" role="group" aria-label="Espaces de travail">
           {spaces.map((s) => (
@@ -25,10 +28,11 @@ export default function Home({ spaces, onChoose, onDirection }) {
           <div className="space" onClick={onDirection}>
             <span className="ico" aria-hidden="true"><IcChart /></span>
             <span className="space-name">Espace direction</span>
-            <span className="space-desc">Suivez le chiffre d’affaires, les statistiques par espace et l’occupation des chambres.</span>
+            <span className="space-desc">Consultez les statistiques de votre établissement</span>
             <button type="button" className="space-btn"><span>Accéder</span><IcArrowRight aria-hidden="true" /></button>
           </div>
         </div>
+        <p className="home-note">Chaque espace dispose d’un accès sécurisé adapté à votre rôle.</p>
       </main>
     </section>
   );

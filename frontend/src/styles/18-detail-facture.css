@@ -15,6 +15,6 @@
 .fd-lines th,.fd-lines td{padding:9px 6px;border-bottom:1px solid var(--line);text-align:right}
 .fd-lines th:first-child,.fd-lines td:first-child{text-align:left}
 .fd-lines th{background:var(--primary-soft);font-size:12px}
-.fd-total{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:var(--r-md);background:var(--primary-soft);font-size:13px;color:var(--muted)}
+.fd-total{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:12px;border-radius:var(--r-md);background:var(--primary-soft);font-size:13px;color:var(--muted)}
 .fd-total b{font-size:18px;color:var(--title);margin-left:6px}
 .fd-total b.void{text-decoration:line-through;opacity:.6}

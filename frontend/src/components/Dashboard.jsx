@@ -104,7 +104,12 @@ export default function Dashboard({ space, active, onNewSale }) {
           </section>
           <div className="d-two">
             <section className="d-card"><h2 id="d-top-title">{data.top.titre}</h2>
-              <ul className="d-top" id="d-top">{data.top.lignes.map((l, i) => <li key={l.nom}><span className="rk">{i + 1}</span><span><ProductIcon name={l.nom} /></span><div className="nm"><span>{l.nom}</span><i className="d-bar"><u style={{ width: l.pct + "%" }}></u></i></div><span className="qty">{l.quantite} {data.top.unite}</span><b>{fmt(l.montant)} FCFA</b><span className="pct">{l.pct}%</span></li>)}</ul></section>
+              {data.top.lignes.length ? (
+                <ul className="d-top" id="d-top">{data.top.lignes.map((l, i) => <li key={l.nom}><span className="rk">{i + 1}</span><span><ProductIcon name={l.nom} /></span><div className="nm"><span>{l.nom}</span><i className="d-bar"><u style={{ width: l.pct + "%" }}></u></i></div><span className="qty">{l.quantite} {data.top.unite}</span><b>{fmt(l.montant)} FCFA</b><span className="pct">{l.pct}%</span></li>)}</ul>
+              ) : (
+                <p className="empty">Aucune vente enregistrée sur la période.</p>
+              )}
+            </section>
             <section className="d-card">
               <div className="d-card-head"><h2>Répartition des ventes</h2><span className="d-pill">Aujourd’hui</span></div>
               <div className="d-donut" id="d-donut">

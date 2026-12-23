@@ -110,7 +110,7 @@
 .adm-dlg input:disabled{opacity:.6}
 .adm-dlg fieldset{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;gap:6px;min-width:0}
 .adm-dlg legend{font-size:13px;font-weight:600;padding:0 6px}
-.adm-checks{display:flex;gap:16px;flex-wrap:wrap}
+.adm-checks{display:flex;gap:10px 16px;flex-wrap:wrap}
 .adm-dlg .adm-check{display:flex;align-items:center;gap:8px;font-weight:500}
 .adm-dlg-err{color:var(--warn);font-size:13px;min-height:1.2em}
 .adm-dlg-actions{display:flex;justify-content:flex-end;gap:10px}

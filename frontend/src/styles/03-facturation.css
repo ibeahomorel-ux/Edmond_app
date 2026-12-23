@@ -41,13 +41,14 @@
    structure : entête | papier (scroll interne) | bouton imprimer
    ========================================================= */
 .invoice-panel{border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--shadow);display:grid;grid-template-rows:auto 1fr auto;gap:12px;padding:14px;min-height:0}
-.invoice-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:17px}
+.invoice-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.invoice-head h2{font-size:16px;font-weight:800;color:var(--title);line-height:1.2}
 .clear{border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:13px;background:var(--surface)}
 .paper{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:16px;overflow-y:auto;min-height:0}
 .paper-brand{text-align:center;border-bottom:1px solid var(--primary-soft);padding-bottom:12px;margin-bottom:12px}
-.paper-brand b{display:block;font-size:22px}
-.paper-brand span{font-size:13px}
-.meta{display:grid;gap:6px;margin-bottom:14px;font-weight:600}
+.paper-brand b{display:block;font-size:20px;line-height:1.2}
+.paper-brand span{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.meta{display:grid;gap:6px;margin-bottom:14px;font-weight:600;font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:right;padding:8px 4px;border-bottom:2px solid var(--primary-soft)}
 th:first-child,td:first-child{text-align:left}
@@ -59,8 +60,8 @@ td{text-align:right;padding:8px 4px;border-bottom:1px solid var(--primary-soft)}
 .del{width:22px;height:22px;border-radius:50%;color:var(--muted);font-weight:800}
 .del:hover{background:var(--primary-soft);color:var(--text)}
 td.act{width:26px;padding-left:0;padding-right:0;text-align:center}
-.totals{margin-top:12px;margin-left:auto;width:70%;display:grid;gap:4px;font-size:13px}
-.totals div{display:flex;justify-content:space-between}
-.total-ttc{background:var(--primary-soft);border-radius:8px;padding:8px 10px;font-weight:800;font-size:15px}
+.totals{margin-top:14px;width:100%;display:grid;gap:4px;font-size:13px}
+.totals div{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.total-ttc{background:var(--primary-soft);border-radius:10px;padding:10px 12px;font-weight:800;font-size:15px;color:var(--title);font-variant-numeric:tabular-nums}
 .print{background:var(--primary);color:#fff;border-radius:var(--r-md);padding:14px;font-weight:700;font-size:15px}
 
