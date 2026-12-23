@@ -182,10 +182,10 @@ function Workspace({ space, user, onLogout }) {
 }
 
 /* Route de connexion d’un espace ou de la Direction */
-function LoginRoute({ hotel, spaces, onLogin }) {
+function LoginRoute({ hotel, spaces, onLogin, isDirection = false }) {
   const navigate = useNavigate();
   const { slug } = useParams();
-  const isDir = slug === "direction";
+  const isDir = isDirection || slug === "direction";
   const space = isDir ? DIRECTION : spaces.find((s) => s.slug === slug);
 
   useEffect(() => {
@@ -308,7 +308,7 @@ function PublicApp() {
     <BootContext.Provider value={boot}>
       <Routes>
         <Route path="/" element={<HomeRoute hotel={boot.hotel} spaces={boot.spaces} />} />
-        <Route path="/direction/connexion" element={<LoginRoute hotel={boot.hotel} spaces={boot.spaces} onLogin={handleLogin} />} />
+        <Route path="/direction/connexion" element={<LoginRoute isDirection hotel={boot.hotel} spaces={boot.spaces} onLogin={handleLogin} />} />
         <Route path="/direction" element={<DirectionRoute hotel={boot.hotel} session={session} onLogout={handleLogout} />} />
         <Route path="/:slug/connexion" element={<LoginRoute hotel={boot.hotel} spaces={boot.spaces} onLogin={handleLogin} />} />
         <Route path="/:slug" element={<WorkspaceRoute spaces={boot.spaces} session={session} onLogout={handleLogout} />} />
