@@ -66,6 +66,20 @@ def _appliquer_acces(utilisateur, role, slugs, peut_annuler):
                 for e in espaces
             ]
         )
+    elif role == AccesEspace.Role.DIRECTEUR:
+        espaces = list(Espace.objects.filter(actif=True))
+        AccesEspace.objects.bulk_create(
+            [
+                AccesEspace(
+                    utilisateur=utilisateur,
+                    espace=e,
+                    role=AccesEspace.Role.DIRECTEUR,
+                    peut_annuler_factures=False,
+                    actif=True,
+                )
+                for e in espaces
+            ]
+        )
     else:
         espaces = list(Espace.objects.filter(slug__in=slugs, actif=True))
         autorise_annul = True if role == AccesEspace.Role.GERANT else bool(peut_annuler)

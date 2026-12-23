@@ -1,6 +1,24 @@
 import { fmt, dmy, hm } from "../utils";
 import { useHotel } from "../context";
 
+/* Données d’un ticket de prévisualisation (facture non encore enregistrée en base) */
+export function draftReceiptData({ rows, name, tel }, space, date = new Date()) {
+  const room = !!space.rooms;
+  return {
+    no: "",
+    preview: true,
+    cli: room ? name : (name || "Client passage"),
+    tel: room ? tel : "",
+    space: space.label,
+    room,
+    date: dmy(date),
+    time: hm(date),
+    extra: [],
+    lines: rows.map((l) => ({ n: l.n, q: l.qty, p: l.p })),
+    void: null,
+  };
+}
+
 /* Données d’un ticket à partir d’une facture (utilisé par l’impression ET par l’aperçu de l’Historique) */
 export function receiptData(f, space, { detail = false } = {}) {
   const room = !!space.rooms, c = f.annulation;
@@ -27,7 +45,7 @@ export default function Receipt({ d }) {
         {HOTEL.telephone && <p>Tél : {HOTEL.telephone}</p>}
       </header>
       <div className="inv-sep dbl"></div>
-      <div className="inv-title"><h2>FACTURE</h2><p>{d.no}</p></div>
+      <div className="inv-title"><h2>FACTURE</h2>{d.no && <p>{d.no}</p>}</div>
       {d.void && <div className="inv-void"><b>FACTURE ANNULÉE</b><span>Raison : {d.void.reason}</span><small>Le {d.void.when}</small></div>}
       <dl className="inv-info">{info.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <div className="inv-sep"></div>

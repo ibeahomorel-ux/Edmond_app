@@ -655,4 +655,121 @@ def test_validation_telephone_congolais_invalide(admin_user, espaces, tel_invali
     assert Facture.objects.count() == 0
 
 
+# ---------- 7. Page Direction : authentification et tableau de bord global ----------
+
+@pytest.fixture
+def directeur_user(espaces):
+    user = Utilisateur.objects.create_user(
+        username="directeur", password=MOT_DE_PASSE_FORT, nom_affiche="Directeur Test"
+    )
+    AccesEspace.objects.create(utilisateur=user, espace=espaces["terrasse"], role="directeur")
+    return user
+
+
+def test_direction_permissions_et_contrat_api(directeur_user, caissier_terrasse, gerant_terrasse, espaces):
+    # Caissier et gérant refusés à la connexion direction (403)
+    for username in ("caissier", "gerant"):
+        anon = APIClient(enforce_csrf_checks=True)
+        anon.get("/api/auth/csrf/")
+        csrf = anon.cookies["csrftoken"].value
+        r = anon.post(
+            "/api/auth/connexion/",
+            {"espace": "direction", "identifiant": username, "mot_de_passe": MOT_DE_PASSE_FORT},
+            format="json",
+            HTTP_X_CSRFTOKEN=csrf,
+        )
+        assert r.status_code == 403
+
+    # Non authentifié -> 401
+    assert APIClient().get("/api/direction/tableau-de-bord/").status_code == 401
+
+    # Caissier et gérant déjà connectés sur un espace -> 403 sur /direction/tableau-de-bord/
+    assert client_session("caissier", espace="terrasse").get("/api/direction/tableau-de-bord/").status_code == 403
+    assert client_session("gerant", espace="terrasse").get("/api/direction/tableau-de-bord/").status_code == 403
+
+    # Données réelles : 1 chambre facturée, 1 chambre inactive, 1 facture terrasse payée, 1 annulée
+    cat_ch = Categorie.objects.create(espace=espaces["reception"], nom="Standard", prix_nuit=25000)
+    ch1 = Produit.objects.create(espace=espaces["reception"], categorie=cat_ch, nom="Standard 101", prix=25000, actif=True)
+    Produit.objects.create(espace=espaces["reception"], categorie=cat_ch, nom="Standard 102", prix=25000, actif=True)
+    Produit.objects.create(espace=espaces["reception"], categorie=cat_ch, nom="Standard 103", prix=25000, actif=False)
+
+    cat_t = Categorie.objects.create(espace=espaces["terrasse"], nom="Boissons")
+    jus = Produit.objects.create(espace=espaces["terrasse"], categorie=cat_t, nom="Jus", prix=3000)
+
+    g_client = client_session("gerant", espace="terrasse")
+    f_ok = g_client.post(
+        "/api/espaces/terrasse/factures/",
+        {"lignes": [{"produit": jus.pk, "quantite": 2}]},
+        format="json",
+        **headers(g_client),
+    )
+    assert f_ok.status_code == 201
+    f_ann = g_client.post(
+        "/api/espaces/terrasse/factures/",
+        {"lignes": [{"produit": jus.pk, "quantite": 5}]},
+        format="json",
+        **headers(g_client),
+    )
+    g_client.post(
+        f"/api/espaces/terrasse/factures/{f_ann.json()['id']}/annuler/",
+        {"raison": "Erreur"},
+        format="json",
+        **headers(g_client),
+    )
+
+    from apps.facturation.models import LigneFacture
+    f_ch = Facture.objects.create(
+        espace=espaces["reception"],
+        numero="FAC-2026-9999",
+        emise_par=directeur_user,
+        client_nom="Client Test",
+        client_telephone="066123456",
+        total=50000,
+    )
+    LigneFacture.objects.create(
+        facture=f_ch, produit=ch1, nom=ch1.nom, prix_unitaire=25000, quantite=2, total_ligne=50000
+    )
+
+    # Connexion directeur et vérification complète du contrat JSON
+    d_client = client_session("directeur", espace="direction")
+    resp = d_client.get("/api/direction/tableau-de-bord/?espace=tous&periode=jour")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["espace"] == "tous"
+    assert data["periode"]["cle"] == "jour"
+    assert data["ca"]["total"] == 56000
+    assert data["factures"]["nombre"] == 2
+    assert data["panier_moyen"]["valeur"] == 28000
+    assert len(data["par_espace"]) == 3
+    assert len(data["evolution"]) == 8
+    assert data["stock"] == []
+    assert data["occupation"] == {
+        "disponibles": 1,
+        "occupees": 1,
+        "indisponibles": 1,
+        "total": 3,
+        "taux": 33,
+    }
+
+    # Filtrage sur terrasse : occupation = null, par_espace garde les 3 espaces
+    r_ter = d_client.get("/api/direction/tableau-de-bord/?espace=terrasse&periode=semaine")
+    assert r_ter.status_code == 200
+    ter_data = r_ter.json()
+    assert ter_data["ca"]["total"] == 6000
+    assert ter_data["occupation"] is None
+    assert len(ter_data["par_espace"]) == 3
+    assert len(ter_data["evolution"]) == 7
+
+    # Période personnalisée et validations d'erreurs (400)
+    today_iso = timezone.localdate().isoformat()
+    tomorrow_iso = (timezone.localdate() + timezone.timedelta(days=1)).isoformat()
+    old_iso = (timezone.localdate() - timezone.timedelta(days=400)).isoformat()
+    assert d_client.get(f"/api/direction/tableau-de-bord/?periode=personnalisee&du={today_iso}&au={today_iso}").status_code == 200
+    assert d_client.get(f"/api/direction/tableau-de-bord/?periode=personnalisee&du={tomorrow_iso}&au={tomorrow_iso}").status_code == 400
+    assert d_client.get(f"/api/direction/tableau-de-bord/?periode=personnalisee&du={today_iso}&au={old_iso}").status_code == 400
+    assert d_client.get(f"/api/direction/tableau-de-bord/?periode=personnalisee&du={old_iso}&au={today_iso}").status_code == 400
+    assert d_client.get("/api/direction/tableau-de-bord/?espace=inconnu").status_code == 400
+    assert d_client.get("/api/direction/tableau-de-bord/?periode=inconnue").status_code == 400
+
+
 

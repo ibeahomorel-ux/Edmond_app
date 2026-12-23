@@ -16,6 +16,7 @@ class AccesEspace(HorodatageMixin):
     class Role(models.TextChoices):
         CAISSIER = "caissier", "Caissier"
         GERANT = "gerant", "Gérant"
+        DIRECTEUR = "directeur", "Directeur"
         ADMIN = "admin", "Administrateur"
 
     utilisateur = models.ForeignKey(

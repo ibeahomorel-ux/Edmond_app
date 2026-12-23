@@ -5,6 +5,7 @@
    ========================================================= */
 import { ApiError } from "../http";
 import { SPACES, SERVEURS, MODES, CLIENTS, REVENUE, KPI_REVENUE } from "./demoData";
+import { tableauDeBord } from "./demoDirection";
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const reduced = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion:reduce)").matches;
@@ -76,7 +77,7 @@ const ROUTES = [
   ["GET", /^\/espaces\/$/, 200, () => ESPACES],
   ["POST", /^\/auth\/connexion\/$/, 800, (m, { body }) => {
     if (!body.identifiant?.trim() || !body.mot_de_passe) throw new ApiError("Saisissez votre identifiant et votre mot de passe.", 400);
-    return { utilisateur: { id: 1, nom: body.identifiant.trim(), role: "gerant", peut_annuler_factures: true } };   // démo : tout identifiant non vide est accepté
+    return { utilisateur: { id: 1, nom: body.identifiant.trim(), role: body.espace === "direction" ? "directeur" : "gerant", peut_annuler_factures: body.espace !== "direction" } };   // démo : tout identifiant non vide est accepté
   }],
   ["POST", /^\/auth\/deconnexion\/$/, 50, () => null],
   ["GET", /^\/espaces\/([\w-]+)\/produits\/$/, 450, (m, { params }) => {
@@ -111,6 +112,7 @@ const ROUTES = [
     f.statut = "annulee"; f.annulation = { raison: body.raison.trim(), date_iso: new Date().toISOString() }; return f;
   }],
   ["GET", /^\/espaces\/([\w-]+)\/tableau-de-bord\/$/, 900, (m) => dashboard(m[1])],
+  ["GET", /^\/direction\/tableau-de-bord\/$/, 700, (m, { params }) => tableauDeBord(params)],   // page Direction (rôle directeur)
   ["GET", /^\/espaces\/([\w-]+)\/tableau-de-bord\/evolution\/$/, 450, (m, { params }) => evolution(params.periode || "jour")],
 ];
 

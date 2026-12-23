@@ -14,11 +14,33 @@ def est_admin(user):
     ).exists()
 
 
+def est_directeur_ou_admin(user):
+    """Vrai si l'utilisateur est actif et superutilisateur, directeur ou administrateur."""
+    if not user or not user.is_authenticated or not user.is_active:
+        return False
+    if user.is_superuser:
+        return True
+    from apps.comptes.models import AccesEspace
+
+    return AccesEspace.objects.filter(
+        utilisateur=user,
+        actif=True,
+        role__in=[AccesEspace.Role.DIRECTEUR, AccesEspace.Role.ADMIN],
+    ).exists()
+
+
 class EstAdministrateur(BasePermission):
     message = "Action réservée à l’administrateur."
 
     def has_permission(self, request, view):
         return est_admin(request.user)
+
+
+class EstDirecteurOuAdmin(BasePermission):
+    message = "Action réservée au directeur ou à l’administrateur."
+
+    def has_permission(self, request, view):
+        return est_directeur_ou_admin(request.user)
 
 
 class AccesEspacePermission(BasePermission):

@@ -1,9 +1,9 @@
-import { IcReception, IcLounge, IcTerrasse, IcArrowRight } from "../icons";
+import { IcReception, IcLounge, IcTerrasse, IcArrowRight, IcChart } from "../icons";
 
 const ICONS = { reception: IcReception, lounge: IcLounge, terrasse: IcTerrasse };
 
 /* Page d’accueil : choix de l’espace de travail */
-export default function Home({ spaces, onChoose }) {
+export default function Home({ spaces, onChoose, onDirection }) {
   return (
     <section className="home" id="view-home" aria-label="Accueil">
       <main className="home-main">
@@ -12,7 +12,7 @@ export default function Home({ spaces, onChoose }) {
             <span className="brand-full" aria-hidden="true">Espace<em>Pro</em></span></span></h1>
           <p>Choisissez votre espace de travail.</p>
         </div>
-        <div className="home-cards" role="group" aria-label="Espaces de travail">
+        <div className="home-cards cards-4" role="group" aria-label="Espaces de travail">
           {spaces.map((s) => (
             <div className="space" key={s.slug} onClick={() => onChoose(s)}>
               <span className="ico" aria-hidden="true">{(() => { const I = ICONS[s.icone] || IcReception; return <I />; })()}</span>
@@ -21,6 +21,13 @@ export default function Home({ spaces, onChoose }) {
               <button type="button" className="space-btn"><span>Accéder</span><IcArrowRight aria-hidden="true" /></button>
             </div>
           ))}
+          {/* Direction : même carte que les espaces (mêmes classes, même animation) */}
+          <div className="space" onClick={onDirection}>
+            <span className="ico" aria-hidden="true"><IcChart /></span>
+            <span className="space-name">Espace direction</span>
+            <span className="space-desc">Suivez le chiffre d’affaires, le stock et l’occupation des chambres de tout l’hôtel.</span>
+            <button type="button" className="space-btn"><span>Accéder</span><IcArrowRight aria-hidden="true" /></button>
+          </div>
         </div>
       </main>
     </section>

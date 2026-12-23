@@ -44,7 +44,7 @@ export async function factures(slug, { q, filtre, page, taille = 10 }) {
 export const facture = async (slug, id) =>
   M.toFacture(await request("GET", `${espace(slug)}/factures/${id}/`));
 
-export async function creerFacture(slug, { nom, tel, lignes }) {
+export async function creerFacture(slug, { nom, tel, lignes }, idempotencyKey = crypto.randomUUID()) {
   const body = {
     client: { nom, telephone: tel },
     lignes: lignes.map((ligne) => ({ produit: ligne.id, quantite: ligne.qty })),
@@ -52,7 +52,7 @@ export async function creerFacture(slug, { nom, tel, lignes }) {
   return M.toFacture(
     await request("POST", `${espace(slug)}/factures/`, {
       body,
-      headers: { "Idempotency-Key": crypto.randomUUID() },
+      headers: { "Idempotency-Key": idempotencyKey },
     })
   );
 }

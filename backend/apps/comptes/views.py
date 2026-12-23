@@ -15,7 +15,7 @@ from rest_framework.response import Response
 from apps.audit.models import JournalAudit
 from apps.audit.services import journaliser
 from apps.core.exceptions import ErreurMetier
-from apps.core.permissions import EstAdministrateur, est_admin
+from apps.core.permissions import EstAdministrateur, est_admin, est_directeur_ou_admin
 from apps.core.throttles import ThrottleConnexion
 from .models import AccesEspace, SessionUtilisateur, Utilisateur
 from .serializers import (
@@ -119,6 +119,36 @@ class AuthViewSet(viewsets.ViewSet):
                 request=request,
             )
             raise ErreurMetier("Identifiant ou mot de passe incorrect.", 401)
+
+        if d["espace"] == "direction":
+            if not est_directeur_ou_admin(user):
+                journaliser(
+                    JournalAudit.Action.ACCES_REFUSE,
+                    user,
+                    request=request,
+                    details={"espace": "direction"},
+                )
+                raise ErreurMetier("Vous n’avez pas accès à cet espace.", 403)
+            role = AccesEspace.Role.ADMIN if est_admin(user) else AccesEspace.Role.DIRECTEUR
+            login(request, user)
+            enregistrer_session(request, user, role=role, espace=None)
+            journaliser(
+                JournalAudit.Action.CONNEXION_OK,
+                user,
+                request=request,
+                details={"espace": "direction"},
+            )
+            return Response(
+                {
+                    "utilisateur": {
+                        "id": user.id,
+                        "nom": user.nom_public,
+                        "role": role,
+                        "peut_annuler_factures": False,
+                    },
+                    "espace": "direction",
+                }
+            )
 
         acces = (
             AccesEspace.objects.select_related("espace")

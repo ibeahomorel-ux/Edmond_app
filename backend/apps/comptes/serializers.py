@@ -73,6 +73,8 @@ class UtilisateurAdminLectureSerializer(serializers.ModelSerializer):
         roles = {a.role for a in acces}
         if AccesEspace.Role.ADMIN in roles:
             return AccesEspace.Role.ADMIN
+        if AccesEspace.Role.DIRECTEUR in roles:
+            return AccesEspace.Role.DIRECTEUR
         if AccesEspace.Role.GERANT in roles:
             return AccesEspace.Role.GERANT
         return AccesEspace.Role.CAISSIER

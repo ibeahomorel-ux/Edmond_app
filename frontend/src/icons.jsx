@@ -10,7 +10,7 @@ export {
   LuUser as IcUser, LuCalendar as IcCalendar, LuClock as IcClock, LuSearch as IcSearch, LuEye as IcEye, LuEyeOff as IcEyeOff,
   LuArrowRight as IcArrowRight, LuArrowLeft as IcArrowLeft, LuChevronLeft as IcPrev, LuChevronRight as IcNext, LuX as IcX,
   LuMinus as IcMinus, LuPlus as IcPlus, LuPrinter as IcPrinter, LuTrash2 as IcTrash, LuConciergeBell as IcReception,
-  LuMartini as IcLounge, LuUmbrella as IcTerrasse,
+  LuMartini as IcLounge, LuUmbrella as IcTerrasse, LuUsers as IcUsers, LuBedDouble as IcBed, LuChartColumn as IcChart, LuWallet as IcWallet, LuReceiptText as IcReceipt, LuShoppingCart as IcCart, LuInfo as IcInfo, LuChevronDown as IcDown, LuCheck as IcCheck, LuLayoutGrid as IcGrid, LuPackage as IcBox, LuActivity as IcActivity, LuLogOut as IcLogout,
 } from "react-icons/lu";
 
 export const NAV_ICONS = { fact: LuReceiptText, dash: LuLayoutDashboard, hist: LuHistory, logout: LuLogOut };

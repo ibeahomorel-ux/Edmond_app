@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { etablissement, espaces, creerFacture, deconnecter, MODE } from "./services/api";
 import { BootContext, useHotel } from "./context";
 import Home from "./components/Home";
@@ -10,7 +10,8 @@ import Historique from "./components/Historique";
 import InvoiceView from "./components/InvoiceView";
 import ErrorState from "./components/ErrorState";
 import Admin from "./components/admin/Admin";
-import { receiptData } from "./components/Receipt";
+import Direction from "./components/direction/Direction";
+import { draftReceiptData } from "./components/Receipt";
 
 /* Titres et descriptions SEO de chaque page (mis à jour à chaque changement de page) */
 function seoFor(hotel, screen, view, label) {
@@ -32,36 +33,104 @@ function Workspace({ space, user, onLogout }) {
   const canCancel = canDashboard || !!user?.peutAnnuler;
   const [view, setView] = useState("fact");
   const [cart, setCart] = useState({}), [client, setClient] = useState({ name: "", tel: "" });
-  const [invoice, setInvoice] = useState(null), [busy, setBusy] = useState(false);
+  const [pendingInvoice, setPendingInvoice] = useState(null), [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const noticeTimerRef = useRef(null);
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("edmond-side") === "1"; } catch { return false; } });
   const [enter, setEnter] = useState(true);
 
   useEffect(() => { const t = setTimeout(() => setEnter(false), 1800); return () => clearTimeout(t); }, []);   // entrée animée
+  useEffect(() => () => { if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current); }, []);
   useEffect(() => { if (view === "dash" && !canDashboard) setView("fact"); }, [view, canDashboard]);
   const toggle = () => setCollapsed((v) => { const n = !v; try { localStorage.setItem("edmond-side", n ? "1" : "0"); } catch { /* stockage indisponible */ } return n; });
 
-  useEffect(() => {
-    if (invoice) { document.title = "Facture " + invoice.no + " | Espace Pro"; return; }   // proposé comme nom de fichier par « Enregistrer en PDF »
-    setSeo(seoFor(hotel, "app", view, space.label));
-  }, [view, space.label, invoice, hotel]);
-  useEffect(() => { document.body.classList.toggle("inv-open", !!invoice); return () => document.body.classList.remove("inv-open"); }, [invoice]);
+  const showNotice = useCallback((kind, text) => {
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    setNotice({ kind, text });
+    noticeTimerRef.current = setTimeout(() => {
+      noticeTimerRef.current = null;
+      setNotice(null);
+    }, 5500);
+  }, []);
 
-  /* « Imprimer la facture » : le backend enregistre la facture (numéro, date et total calculés côté serveur),
-     puis le ticket renvoyé s’ouvre sur une page séparée. */
-  const openInvoice = async ({ rows, name, tel }) => {
+  const dismissNotice = useCallback(() => {
+    if (noticeTimerRef.current) {
+      clearTimeout(noticeTimerRef.current);
+      noticeTimerRef.current = null;
+    }
+    setNotice(null);
+  }, []);
+
+  useEffect(() => {
+    if (pendingInvoice) {
+      const no = pendingInvoice.receipt.no;
+      document.title = (no ? "Facture " + no : "Aperçu de facture") + " | Espace Pro";
+      return;
+    }
+    setSeo(seoFor(hotel, "app", view, space.label));
+  }, [view, space.label, pendingInvoice, hotel]);
+  useEffect(() => { document.body.classList.toggle("inv-open", !!pendingInvoice); return () => document.body.classList.remove("inv-open"); }, [pendingInvoice]);
+
+  /* « Imprimer la facture » : ouvre la prévisualisation sans encore enregistrer en base.
+     La facture n’est enregistrée qu’après clic sur « Imprimer » puis confirmation « Oui ». */
+  const openInvoice = ({ rows, name, tel }) => {
+    dismissNotice();
+    setPendingInvoice({
+      rows,
+      name,
+      tel,
+      idempotencyKey: crypto.randomUUID(),
+      receipt: draftReceiptData({ rows, name, tel }, space),
+    });
+  };
+
+  /* Confirmation « Oui » après impression : enregistre en base puis redirige vers une facturation vide */
+  const confirmPrinted = async () => {
+    if (!pendingInvoice || busy) return;
     setBusy(true);
     try {
-      const f = await creerFacture(space.slug, { nom: name, tel, lignes: rows });
-      setInvoice(receiptData(f, space));
+      const f = await creerFacture(
+        space.slug,
+        { nom: pendingInvoice.name, tel: pendingInvoice.tel, lignes: pendingInvoice.rows },
+        pendingInvoice.idempotencyKey
+      );
+      setPendingInvoice(null);
+      setCart({});
+      setClient({ name: "", tel: "" });
+      setView("fact");
+      showNotice("ok", `Facture #${f.numero} enregistrée avec succès.`);
     } finally { setBusy(false); }
   };
-  /* La facture est enregistrée : au retour, la caisse repart d’une facture vide (sinon on créerait un doublon) */
-  const endSale = useCallback(() => { setInvoice(null); setCart({}); setClient({ name: "", tel: "" }); }, []);
+
+  /* Confirmation « Non » après impression : n’enregistre rien et redirige vers la facturation (panier conservé) */
+  const rejectPrinted = useCallback(() => {
+    if (busy) return;
+    setPendingInvoice(null);
+    setView("fact");
+    showNotice("warn", "Facture non enregistrée : l’impression n’a pas été confirmée.");
+  }, [busy, showNotice]);
+
+  /* Retour avant impression : ferme la prévisualisation sans enregistrer, panier conservé */
+  const backToFacturation = useCallback(() => {
+    if (busy) return;
+    setPendingInvoice(null);
+    setView("fact");
+  }, [busy]);
+
+  /* Nouvelle vente depuis la prévisualisation : ferme sans enregistrer et vide le panier */
+  const newSale = useCallback(() => {
+    if (busy) return;
+    setPendingInvoice(null);
+    setCart({});
+    setClient({ name: "", tel: "" });
+    setView("fact");
+  }, [busy]);
+
   const logout = async () => { try { await deconnecter(); } catch { /* la session locale est fermée dans tous les cas */ } onLogout(); };
 
   return (
     <>
-      <div className={"app" + (collapsed ? " side-collapsed" : "") + (enter ? " enter" : "")} inert={!!invoice}>
+      <div className={"app" + (collapsed ? " side-collapsed" : "") + (enter ? " enter" : "")} inert={!!pendingInvoice}>
         <Sidebar view={view} onView={setView} onLogout={logout} collapsed={collapsed} onToggle={toggle} canDashboard={canDashboard} />
         <div className="main">
           <Topbar space={space} />
@@ -70,23 +139,43 @@ function Workspace({ space, user, onLogout }) {
           <Historique space={space} active={view === "hist"} canCancel={canCancel} />
         </div>
       </div>
-      {invoice && <InvoiceView d={invoice} onBack={endSale} onNew={endSale} onPrint={() => window.print()} />}
+      {pendingInvoice && (
+        <InvoiceView
+          d={pendingInvoice.receipt}
+          onBack={backToFacturation}
+          onNew={newSale}
+          onConfirmPrinted={confirmPrinted}
+          onRejectPrinted={rejectPrinted}
+          busy={busy}
+        />
+      )}
+      {notice && (
+        <div className={"ep-toast " + notice.kind} role="status" aria-live="polite">
+          <span>{notice.text}</span>
+          <button type="button" className="ep-toast-x" aria-label="Fermer la notification" onClick={dismissNotice}>×</button>
+        </div>
+      )}
     </>
   );
 }
 
 /* Écrans : accueil → connexion → application */
+const DIRECTION = { slug: "direction", label: "Direction", short: "Direction" };   // « espace » de connexion du directeur (pas une caisse)
+
 function Screens({ hotel, spaces }) {
   const [screen, setScreen] = useState("home"), [space, setSpace] = useState(spaces[0]), [user, setUser] = useState(null);
-  useEffect(() => { if (screen !== "app") setSeo(seoFor(hotel, screen, null, space.label)); }, [screen, space, hotel]);
+  useEffect(() => { if (screen !== "app" && screen !== "direction") setSeo(seoFor(hotel, screen, null, space.label)); }, [screen, space, hotel]);
+  useEffect(() => { if (screen === "direction") setSeo([`Direction | ${hotel.nom}`, `Statistiques globales de ${hotel.nom} : chiffre d’affaires, activité par espace, stocks et occupation des chambres.`]); }, [screen, hotel]);
   /* Session expirée (réponse 401 du backend) : retour à la connexion */
   useEffect(() => {
-    const h = () => { setUser(null); setScreen((s) => (s === "app" ? "login" : s)); };
+    const h = () => { setUser(null); setScreen((s) => (s === "app" || s === "direction" ? "login" : s)); };
     window.addEventListener("ep:unauthorized", h); return () => window.removeEventListener("ep:unauthorized", h);
   }, []);
 
-  if (screen === "home") return <Home spaces={spaces} onChoose={(s) => { setSpace(s); setScreen("login"); }} />;
-  if (screen === "login") return <Login space={space} onBack={() => setScreen("home")} onSuccess={(u) => { setUser(u); setScreen("app"); }} />;
+  const goHome = async () => { try { await deconnecter(); } catch { /* la session locale est fermée dans tous les cas */ } setUser(null); setScreen("home"); };
+  if (screen === "home") return <Home spaces={spaces} onChoose={(s) => { setSpace(s); setScreen("login"); }} onDirection={() => { setSpace(DIRECTION); setScreen("login"); }} />;
+  if (screen === "login") return <Login space={space} onBack={() => setScreen("home")} onSuccess={(u) => { setUser(u); setScreen(space.slug === "direction" ? "direction" : "app"); }} />;
+  if (screen === "direction") return <Direction user={user} onLogout={goHome} />;
   return <Workspace key={space.slug} space={space} user={user} onLogout={() => { setUser(null); setScreen("home"); }} />;   // la déconnexion ramène à la page d’accueil
 }
 
