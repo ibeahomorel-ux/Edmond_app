@@ -82,12 +82,24 @@ class AuthViewSet(viewsets.ViewSet):
             .first()
         )
         role = suivi.role if suivi else ("admin" if est_admin(request.user) else "caissier")
+        if role == AccesEspace.Role.ADMIN or role == AccesEspace.Role.GERANT:
+            peut_annuler = True
+        elif role == AccesEspace.Role.DIRECTEUR:
+            peut_annuler = False
+        elif suivi and suivi.espace_id:
+            acces = AccesEspace.objects.filter(
+                utilisateur=request.user, espace_id=suivi.espace_id, actif=True
+            ).first()
+            peut_annuler = bool(acces and acces.autorise_annulation)
+        else:
+            peut_annuler = False
         return Response(
             {
                 "utilisateur": {
                     "id": request.user.id,
                     "nom": request.user.nom_public,
                     "role": role,
+                    "peut_annuler_factures": peut_annuler,
                 },
                 "espace": suivi.espace.slug if (suivi and suivi.espace) else None,
             }

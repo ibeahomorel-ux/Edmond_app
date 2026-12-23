@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { etablissement, espaces, creerFacture, deconnecter, MODE } from "./services/api";
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router-dom";
+import { etablissement, espaces, creerFacture, deconnecter, sessionActive } from "./services/api";
 import { BootContext, useHotel } from "./context";
 import Home from "./components/Home";
 import Login from "./components/Login";
@@ -12,6 +13,10 @@ import ErrorState from "./components/ErrorState";
 import Admin from "./components/admin/Admin";
 import Direction from "./components/direction/Direction";
 import { draftReceiptData } from "./components/Receipt";
+
+const DIRECTION = { slug: "direction", label: "Direction", short: "Direction" };   // « espace » de connexion du directeur (pas une caisse)
+const VIEW_SLUGS = { fact: "facturation", dash: "tableau-de-bord", hist: "historique" };
+const SLUG_TO_VIEW = { facturation: "fact", "tableau-de-bord": "dash", historique: "hist" };
 
 /* Titres et descriptions SEO de chaque page (mis à jour à chaque changement de page) */
 function seoFor(hotel, screen, view, label) {
@@ -26,12 +31,15 @@ function seoFor(hotel, screen, view, label) {
 }
 const setSeo = ([t, d]) => { document.title = t; document.querySelector('meta[name="description"]')?.setAttribute("content", d); };
 
-/* Application connectée : barre latérale + 3 vues (Facturation, Tableau de bord, Historique) + ticket de facture */
+/* Application connectée : barre latérale + 3 vues synchronisées avec l’URL + ticket de facture */
 function Workspace({ space, user, onLogout }) {
   const hotel = useHotel();
+  const navigate = useNavigate();
+  const { viewSlug } = useParams();
   const canDashboard = user?.role === "gerant" || user?.role === "admin";
   const canCancel = canDashboard || !!user?.peutAnnuler;
-  const [view, setView] = useState("fact");
+  const view = SLUG_TO_VIEW[viewSlug] || "fact";
+
   const [cart, setCart] = useState({}), [client, setClient] = useState({ name: "", tel: "" });
   const [pendingInvoice, setPendingInvoice] = useState(null), [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
@@ -39,9 +47,23 @@ function Workspace({ space, user, onLogout }) {
   const [collapsed, setCollapsed] = useState(() => { try { return localStorage.getItem("edmond-side") === "1"; } catch { return false; } });
   const [enter, setEnter] = useState(true);
 
+  const goView = useCallback((v) => {
+    const slug = VIEW_SLUGS[v] || VIEW_SLUGS.fact;
+    navigate(`/${space.slug}/${slug}`);
+  }, [navigate, space.slug]);
+
   useEffect(() => { const t = setTimeout(() => setEnter(false), 1800); return () => clearTimeout(t); }, []);   // entrée animée
   useEffect(() => () => { if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current); }, []);
-  useEffect(() => { if (view === "dash" && !canDashboard) setView("fact"); }, [view, canDashboard]);
+  useEffect(() => {
+    if (!viewSlug || !SLUG_TO_VIEW[viewSlug]) {
+      navigate(`/${space.slug}/facturation`, { replace: true });
+      return;
+    }
+    if (view === "dash" && !canDashboard) {
+      navigate(`/${space.slug}/facturation`, { replace: true });
+    }
+  }, [viewSlug, view, canDashboard, navigate, space.slug]);
+
   const toggle = () => setCollapsed((v) => { const n = !v; try { localStorage.setItem("edmond-side", n ? "1" : "0"); } catch { /* stockage indisponible */ } return n; });
 
   const showNotice = useCallback((kind, text) => {
@@ -97,7 +119,7 @@ function Workspace({ space, user, onLogout }) {
       setPendingInvoice(null);
       setCart({});
       setClient({ name: "", tel: "" });
-      setView("fact");
+      navigate(`/${space.slug}/facturation`);
       showNotice("ok", `Facture #${f.numero} enregistrée avec succès.`);
     } finally { setBusy(false); }
   };
@@ -106,16 +128,16 @@ function Workspace({ space, user, onLogout }) {
   const rejectPrinted = useCallback(() => {
     if (busy) return;
     setPendingInvoice(null);
-    setView("fact");
+    navigate(`/${space.slug}/facturation`);
     showNotice("warn", "Facture non enregistrée : l’impression n’a pas été confirmée.");
-  }, [busy, showNotice]);
+  }, [busy, showNotice, navigate, space.slug]);
 
   /* Retour avant impression : ferme la prévisualisation sans enregistrer, panier conservé */
   const backToFacturation = useCallback(() => {
     if (busy) return;
     setPendingInvoice(null);
-    setView("fact");
-  }, [busy]);
+    navigate(`/${space.slug}/facturation`);
+  }, [busy, navigate, space.slug]);
 
   /* Nouvelle vente depuis la prévisualisation : ferme sans enregistrer et vide le panier */
   const newSale = useCallback(() => {
@@ -123,19 +145,19 @@ function Workspace({ space, user, onLogout }) {
     setPendingInvoice(null);
     setCart({});
     setClient({ name: "", tel: "" });
-    setView("fact");
-  }, [busy]);
+    navigate(`/${space.slug}/facturation`);
+  }, [busy, navigate, space.slug]);
 
-  const logout = async () => { try { await deconnecter(); } catch { /* la session locale est fermée dans tous les cas */ } onLogout(); };
+  const logout = () => onLogout();
 
   return (
     <>
       <div className={"app" + (collapsed ? " side-collapsed" : "") + (enter ? " enter" : "")} inert={!!pendingInvoice}>
-        <Sidebar view={view} onView={setView} onLogout={logout} collapsed={collapsed} onToggle={toggle} canDashboard={canDashboard} />
+        <Sidebar view={view} onView={goView} onLogout={logout} collapsed={collapsed} onToggle={toggle} canDashboard={canDashboard} />
         <div className="main">
           <Topbar space={space} />
           <Facturation space={space} active={view === "fact"} cart={cart} setCart={setCart} client={client} setClient={setClient} onPrint={openInvoice} busy={busy} />
-          {canDashboard && <Dashboard space={space} active={view === "dash"} onNewSale={() => setView("fact")} />}
+          {canDashboard && <Dashboard space={space} active={view === "dash"} onNewSale={() => goView("fact")} />}
           <Historique space={space} active={view === "hist"} canCancel={canCancel} />
         </div>
       </div>
@@ -159,37 +181,121 @@ function Workspace({ space, user, onLogout }) {
   );
 }
 
-/* Écrans : accueil → connexion → application */
-const DIRECTION = { slug: "direction", label: "Direction", short: "Direction" };   // « espace » de connexion du directeur (pas une caisse)
+/* Route de connexion d’un espace ou de la Direction */
+function LoginRoute({ hotel, spaces, onLogin }) {
+  const navigate = useNavigate();
+  const { slug } = useParams();
+  const isDir = slug === "direction";
+  const space = isDir ? DIRECTION : spaces.find((s) => s.slug === slug);
 
-function Screens({ hotel, spaces }) {
-  const [screen, setScreen] = useState("home"), [space, setSpace] = useState(spaces[0]), [user, setUser] = useState(null);
-  useEffect(() => { if (screen !== "app" && screen !== "direction") setSeo(seoFor(hotel, screen, null, space.label)); }, [screen, space, hotel]);
-  useEffect(() => { if (screen === "direction") setSeo([`Direction | ${hotel.nom}`, `Statistiques globales de ${hotel.nom} : chiffre d’affaires, activité par espace, stocks et occupation des chambres.`]); }, [screen, hotel]);
-  /* Session expirée (réponse 401 du backend) : retour à la connexion */
   useEffect(() => {
-    const h = () => { setUser(null); setScreen((s) => (s === "app" || s === "direction" ? "login" : s)); };
-    window.addEventListener("ep:unauthorized", h); return () => window.removeEventListener("ep:unauthorized", h);
-  }, []);
+    if (space) setSeo(seoFor(hotel, "login", null, space.label));
+  }, [hotel, space]);
 
-  const goHome = async () => { try { await deconnecter(); } catch { /* la session locale est fermée dans tous les cas */ } setUser(null); setScreen("home"); };
-  if (screen === "home") return <Home spaces={spaces} onChoose={(s) => { setSpace(s); setScreen("login"); }} onDirection={() => { setSpace(DIRECTION); setScreen("login"); }} />;
-  if (screen === "login") return <Login space={space} onBack={() => setScreen("home")} onSuccess={(u) => { setUser(u); setScreen(space.slug === "direction" ? "direction" : "app"); }} />;
-  if (screen === "direction") return <Direction user={user} onLogout={goHome} />;
-  return <Workspace key={space.slug} space={space} user={user} onLogout={() => { setUser(null); setScreen("home"); }} />;   // la déconnexion ramène à la page d’accueil
+  if (!space) return <Navigate to="/" replace />;
+  return (
+    <Login
+      space={space}
+      onBack={() => navigate("/")}
+      onSuccess={(user) => {
+        onLogin(user, isDir ? null : space.slug);
+        navigate(isDir ? "/direction" : `/${space.slug}/facturation`);
+      }}
+    />
+  );
 }
 
-/* Chargement des données d’amorçage du backend : établissement + espaces de travail */
-const isAdminUrl = () => /\/admin\/?$/.test(location.pathname) || /^#\/admin\/?$/.test(location.hash);
+/* Route protégée d’un espace de vente (Facturation, Tableau de bord, Historique) */
+function WorkspaceRoute({ spaces, session, onLogout }) {
+  const { slug } = useParams();
+  const space = spaces.find((s) => s.slug === slug);
+  if (!space) return <Navigate to="/" replace />;
+  if (!session?.utilisateur || session.espace !== space.slug) {
+    return <Navigate to={`/${space.slug}/connexion`} replace />;
+  }
+  return <Workspace key={space.slug} space={space} user={session.utilisateur} onLogout={onLogout} />;
+}
 
+/* Route protégée Direction */
+function DirectionRoute({ hotel, session, onLogout }) {
+  useEffect(() => {
+    setSeo([`Direction | ${hotel.nom}`, `Statistiques globales de ${hotel.nom} : chiffre d’affaires, activité par espace, stocks et occupation des chambres.`]);
+  }, [hotel]);
+
+  const role = session?.utilisateur?.role;
+  if (!session?.utilisateur || (role !== "directeur" && role !== "admin")) {
+    return <Navigate to="/direction/connexion" replace />;
+  }
+  return <Direction user={session.utilisateur} onLogout={onLogout} />;
+}
+
+/* Route d’accueil (avec redirection de l’ancienne URL #/admin) */
+function HomeRoute({ hotel, spaces }) {
+  const navigate = useNavigate();
+  const location = useLocation();
+  const isLegacyAdmin = /^#\/admin\/?$/.test(location.hash);
+
+  useEffect(() => {
+    if (!isLegacyAdmin) setSeo(seoFor(hotel, "home", null, ""));
+  }, [hotel, isLegacyAdmin]);
+
+  if (isLegacyAdmin) return <Navigate to="/admin/utilisateurs" replace />;
+  return (
+    <Home
+      spaces={spaces}
+      onChoose={(s) => navigate(`/${s.slug}/connexion`)}
+      onDirection={() => navigate("/direction/connexion")}
+    />
+  );
+}
+
+/* Application publique avec amorçage des données et restauration de session */
 function PublicApp() {
-  const [boot, setBoot] = useState(null), [err, setErr] = useState(""), [retry, setRetry] = useState(0);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [boot, setBoot] = useState(null), [session, setSession] = useState(null), [err, setErr] = useState(""), [retry, setRetry] = useState(0);
+
   useEffect(() => {
     let alive = true; setErr("");
-    Promise.all([etablissement(), espaces()]).then(([hotel, spaces]) => { if (alive) setBoot({ hotel, spaces }); })
-      .catch((e) => { if (alive) setErr(e.message); });
+    Promise.all([
+      etablissement(),
+      espaces(),
+      sessionActive().catch(() => null),
+    ]).then(([hotel, spaceList, activeSession]) => {
+      if (!alive) return;
+      setSession(activeSession);
+      setBoot({ hotel, spaces: spaceList });
+    }).catch((e) => {
+      if (alive) setErr(e.message);
+    });
     return () => { alive = false; };
   }, [retry]);
+
+  /* Session expirée (réponse 401 du backend) : retour à la page de connexion correspondante */
+  useEffect(() => {
+    const h = () => {
+      setSession(null);
+      const path = location.pathname;
+      if (path.startsWith("/direction")) {
+        navigate("/direction/connexion", { replace: true });
+      } else {
+        const seg = path.split("/").filter(Boolean)[0];
+        if (seg && seg !== "admin") navigate(`/${seg}/connexion`, { replace: true });
+      }
+    };
+    window.addEventListener("ep:unauthorized", h);
+    return () => window.removeEventListener("ep:unauthorized", h);
+  }, [location.pathname, navigate]);
+
+  const handleLogin = useCallback((utilisateur, espaceSlug) => {
+    setSession({ utilisateur, espace: espaceSlug });
+  }, []);
+
+  const handleLogout = useCallback(async () => {
+    try { await deconnecter(); } catch { /* la session locale est fermée dans tous les cas */ }
+    setSession(null);
+    navigate("/");
+  }, [navigate]);
 
   if (!boot) return (
     <div className="ep-boot">
@@ -197,10 +303,28 @@ function PublicApp() {
       {err ? <ErrorState message={err} onRetry={() => setRetry((t) => t + 1)} /> : <><span className="spin" role="status" aria-label="Chargement"></span><span>Préparation de votre espace…</span></>}
     </div>
   );
-  return <BootContext.Provider value={boot}><Screens hotel={boot.hotel} spaces={boot.spaces} /></BootContext.Provider>;
+
+  return (
+    <BootContext.Provider value={boot}>
+      <Routes>
+        <Route path="/" element={<HomeRoute hotel={boot.hotel} spaces={boot.spaces} />} />
+        <Route path="/direction/connexion" element={<LoginRoute hotel={boot.hotel} spaces={boot.spaces} onLogin={handleLogin} />} />
+        <Route path="/direction" element={<DirectionRoute hotel={boot.hotel} session={session} onLogout={handleLogout} />} />
+        <Route path="/:slug/connexion" element={<LoginRoute hotel={boot.hotel} spaces={boot.spaces} onLogin={handleLogin} />} />
+        <Route path="/:slug" element={<WorkspaceRoute spaces={boot.spaces} session={session} onLogout={handleLogout} />} />
+        <Route path="/:slug/:viewSlug" element={<WorkspaceRoute spaces={boot.spaces} session={session} onLogout={handleLogout} />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BootContext.Provider>
+  );
 }
 
 export default function App() {
-  return isAdminUrl() ? <Admin /> : <PublicApp />;
+  return (
+    <Routes>
+      <Route path="/admin/*" element={<Admin />} />
+      <Route path="/*" element={<PublicApp />} />
+    </Routes>
+  );
 }
 

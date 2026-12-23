@@ -37,7 +37,7 @@ export default function Login({ space, onBack, onSuccess }) {
       <div className="login-side">
         <form className="login-card" id="login-form" ref={form} onSubmit={submit} aria-labelledby="login-title" noValidate>
           <button type="button" className="login-back" id="login-back" onClick={onBack}><IcArrowLeft aria-hidden="true" />Retour aux espaces</button>
-          <h1 id="login-title">Connexion · {c.label}</h1>
+          <h1 id="login-title">Connexion</h1>
           <p>{description}</p>
           <label>Identifiant<input id="login-id" ref={idRef} type="text" autoComplete="username" placeholder="Votre identifiant" value={id} onChange={(e) => setId(e.target.value)} /></label>
           <label>Mot de passe<span className="pw"><input id="login-pw" ref={pwRef} type={show ? "text" : "password"} autoComplete="current-password" placeholder="Votre mot de passe" value={pw} onChange={(e) => setPw(e.target.value)} /><button type="button" className="pw-toggle" id="pw-toggle" aria-pressed={show} aria-label={t} title={t} onClick={toggle}><IcEye className="on" aria-hidden="true" /><IcEyeOff className="off" aria-hidden="true" /></button></span></label>

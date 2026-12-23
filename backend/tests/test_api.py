@@ -125,10 +125,11 @@ def test_cookie_session_httponly_et_samesite(caissier_terrasse):
     cookie = resp.cookies["sessionid"]
     assert cookie["httponly"] is True
     assert cookie["samesite"] == "Strict"
-    # Session courante accessible
+    # Session courante accessible (inclut peut_annuler_factures)
     me = client.get("/api/auth/session/")
     assert me.status_code == 200
     assert me.json()["espace"] == "terrasse"
+    assert me.json()["utilisateur"]["peut_annuler_factures"] is False
     # Déconnexion révoque la session
     csrf2 = client.cookies["csrftoken"].value
     assert client.post("/api/auth/deconnexion/", HTTP_X_CSRFTOKEN=csrf2).status_code == 204

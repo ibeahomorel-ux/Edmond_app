@@ -27,6 +27,20 @@ export async function deconnecter() {
   await request("POST", "/auth/deconnexion/");
 }
 
+export async function sessionActive() {
+  const session = await request("GET", "/auth/session/");
+  if (!session?.utilisateur) return null;
+  return {
+    utilisateur: {
+      id: session.utilisateur.id,
+      nom: session.utilisateur.nom,
+      role: session.utilisateur.role,
+      peutAnnuler: !!session.utilisateur.peut_annuler_factures,
+    },
+    espace: session.espace || null,
+  };
+}
+
 export async function catalogue(slug, { cat, q, page, taille }) {
   const json = await request("GET", `${espace(slug)}/produits/`, {
     params: { categorie: cat === "Tous" ? "" : cat, q, page, taille },

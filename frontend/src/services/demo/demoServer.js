@@ -71,15 +71,46 @@ function evolution(periode) {
   return { periode_libelle: lib, variation: r.d, points };
 }
 
+/* ---------- Session démo (persistée en sessionStorage pour tester F5 / accès direct) ---------- */
+const DEMO_SESSION_KEY = "ep-demo-session";
+const readDemoSession = () => {
+  try {
+    const raw = sessionStorage.getItem(DEMO_SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+};
+const writeDemoSession = (session) => {
+  try {
+    if (session) sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(session));
+    else sessionStorage.removeItem(DEMO_SESSION_KEY);
+  } catch { /* stockage indisponible */ }
+};
+
 /* ---------- Routeur : même URL que le backend ---------- */
 const ROUTES = [
   ["GET", /^\/etablissement\/$/, 150, () => ETABLISSEMENT],
   ["GET", /^\/espaces\/$/, 200, () => ESPACES],
+  ["GET", /^\/auth\/session\/$/, 80, () => {
+    const s = readDemoSession();
+    if (!s) throw new ApiError("Session expirée. Reconnectez-vous.", 401);
+    return s;
+  }],
   ["POST", /^\/auth\/connexion\/$/, 800, (m, { body }) => {
     if (!body.identifiant?.trim() || !body.mot_de_passe) throw new ApiError("Saisissez votre identifiant et votre mot de passe.", 400);
-    return { utilisateur: { id: 1, nom: body.identifiant.trim(), role: body.espace === "direction" ? "directeur" : "gerant", peut_annuler_factures: body.espace !== "direction" } };   // démo : tout identifiant non vide est accepté
+    const isDir = body.espace === "direction";
+    const session = {
+      utilisateur: {
+        id: 1,
+        nom: body.identifiant.trim(),
+        role: isDir ? "directeur" : "gerant",
+        peut_annuler_factures: !isDir,
+      },
+      espace: isDir ? null : body.espace,
+    };   // démo : tout identifiant non vide est accepté
+    writeDemoSession(session);
+    return session;
   }],
-  ["POST", /^\/auth\/deconnexion\/$/, 50, () => null],
+  ["POST", /^\/auth\/deconnexion\/$/, 50, () => { writeDemoSession(null); return null; }],
   ["GET", /^\/espaces\/([\w-]+)\/produits\/$/, 450, (m, { params }) => {
     const q = (params.q || "").toLowerCase(), taille = +params.taille || 6;
     return page(PRODUITS[m[1]].filter((p) => (!params.categorie || p.categorie === params.categorie) && p.nom.toLowerCase().includes(q)), +params.page || 1, taille);

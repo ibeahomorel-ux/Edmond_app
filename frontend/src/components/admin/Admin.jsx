@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { connecterAdmin, deconnecter, sessionCourante } from "../../services/admin/api";
 import { IcActivity, IcBed, IcBox, IcEye, IcEyeOff, IcLogout, IcUsers } from "../../services/admin/icons";
 import AdminUsers from "./AdminUsers";
@@ -87,17 +88,22 @@ function AdminLogin({ onSuccess }) {
 }
 
 const ONGLETS = [
-  ["users", "Utilisateurs", IcUsers],
-  ["sessions", "Connectés", IcActivity],
-  ["rooms", "Chambres", IcBed],
-  ["products", "Produits", IcBox],
+  ["users", "Utilisateurs", IcUsers, "utilisateurs"],
+  ["sessions", "Connectés", IcActivity, "connectes"],
+  ["rooms", "Chambres", IcBed, "chambres"],
+  ["products", "Produits", IcBox, "produits"],
 ];
+const TAB_BY_SLUG = Object.fromEntries(ONGLETS.map(([key, , , slug]) => [slug, key]));
 
 export default function Admin() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const [admin, setAdmin] = useState(null);
   const [checking, setChecking] = useState(true);
-  const [onglet, setOnglet] = useState("users");
   const [enter, setEnter] = useState(true);
+
+  const subSlug = location.pathname.replace(/^\/admin\/?/, "").split("/")[0];
+  const onglet = TAB_BY_SLUG[subSlug] || "users";
 
   useEffect(() => {
     document.title = "Administration | Espace Pro";
@@ -123,8 +129,15 @@ export default function Admin() {
   }, [admin]);
 
   const logout = async () => {
-    try { await deconnecter(); } finally { setAdmin(null); }
+    try { await deconnecter(); } finally {
+      setAdmin(null);
+      navigate("/admin", { replace: true });
+    }
   };
+
+  if (admin && !TAB_BY_SLUG[subSlug]) {
+    return <Navigate to="/admin/utilisateurs" replace />;
+  }
 
   return (
     <div className="ep-admin">
@@ -143,12 +156,12 @@ export default function Admin() {
             <span className="adm-brand">Espace<em>Pro</em></span>
             <span className="adm-tag">Administration</span>
             <nav className="adm-tabs" aria-label="Sections d’administration">
-              {ONGLETS.map(([key, label, Icon]) => (
+              {ONGLETS.map(([key, label, Icon, slug]) => (
                 <button
                   key={key}
                   type="button"
                   className={onglet === key ? "adm-active" : ""}
-                  onClick={() => setOnglet(key)}
+                  onClick={() => navigate(`/admin/${slug}`)}
                 >
                   <Icon className="adm-i" aria-hidden="true" />
                   {label}

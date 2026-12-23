@@ -1,0 +1,14 @@
+# Configuration Render — Frontend React (Static Site avec fallback SPA)
+# Les appels /api/* sont à configurer via VITE_API_URL (ou règle rewrite prioritaire
+# vers l'URL du backend Django si déployé sous le même domaine).
+services:
+  - type: web
+    name: espace-pro-frontend
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

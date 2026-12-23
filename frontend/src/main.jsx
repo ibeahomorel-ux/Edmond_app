@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
 /* Feuilles de style : l’ordre compte (cascade CSS), ne pas le modifier */
 import "./styles/00-react.css";
 import "./styles/01-tokens.css";
@@ -25,4 +26,8 @@ import "./styles/21-admin.css";
 import "./styles/22-direction.css";
 import App from "./App.jsx";
 
-createRoot(document.getElementById("root")).render(<App />);
+createRoot(document.getElementById("root")).render(
+  <BrowserRouter>
+    <App />
+  </BrowserRouter>
+);
