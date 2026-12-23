@@ -16,7 +16,7 @@ import { draftReceiptData } from "./components/Receipt";
 /* Titres et descriptions SEO de chaque page (mis à jour à chaque changement de page) */
 function seoFor(hotel, screen, view, label) {
   const h = hotel.nom;
-  if (screen === "home") return [`${h} – Caisse et facturation | ${hotel.ville}`, `Caisse et facturation de ${h} à ${hotel.ville}. Encaissez, imprimez vos factures et suivez vos ventes.`];
+  if (screen === "home") return [`${h} – Caisse, facturation et direction | ${hotel.ville}`, `Pilotez les encaissements, les réservations et la direction de ${h} à ${hotel.ville} depuis une seule plateforme.`];
   if (screen === "login") return [`Connexion ${label} | ${h}`, `Connectez-vous à l’espace ${label} de ${h} pour accéder à la caisse, au tableau de bord et à l’historique des factures.`];
   return {
     fact: [`Facturation – ${label} | ${h}`, `Caisse de l’espace ${label} : ajoutez les articles, ajustez les quantités et imprimez la facture.`],
@@ -194,7 +194,7 @@ function PublicApp() {
   if (!boot) return (
     <div className="ep-boot">
       <span className="brand"><span className="brand-full">Espace<em>Pro</em></span></span>
-      {err ? <ErrorState message={err} onRetry={() => setRetry((t) => t + 1)} /> : <><span className="spin" role="status" aria-label="Chargement"></span><span>Chargement…</span></>}
+      {err ? <ErrorState message={err} onRetry={() => setRetry((t) => t + 1)} /> : <><span className="spin" role="status" aria-label="Chargement"></span><span>Préparation de votre espace…</span></>}
     </div>
   );
   return <BootContext.Provider value={boot}><Screens hotel={boot.hotel} spaces={boot.spaces} /></BootContext.Provider>;

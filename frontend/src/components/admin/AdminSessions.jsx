@@ -37,7 +37,12 @@ export default function AdminSessions() {
     return () => clearInterval(t);
   }, [load]);
 
-  const label = (s) => (s ? spaces.find((x) => x.slug === s)?.label || s : "Administration");
+  const label = (s) =>
+    s.espace
+      ? spaces.find((x) => x.slug === s.espace)?.label || s.espace
+      : s.role === "directeur"
+        ? "Direction"
+        : "Administration";
 
   const kick = async (s) => {
     setMsg("");
@@ -82,7 +87,7 @@ export default function AdminSessions() {
                       <b>{s.nom}</b>
                     </td>
                     <td>{ROLES[s.role] || s.role}</td>
-                    <td><span className="adm-chip">{label(s.espace)}</span></td>
+                    <td><span className="adm-chip">{label(s)}</span></td>
                     <td>{s.debut?.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</td>
                     <td>{ago(s.activite)}</td>
                     <td className="adm-act">

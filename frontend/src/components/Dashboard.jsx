@@ -70,7 +70,7 @@ export default function Dashboard({ space, active, onNewSale }) {
   return (
     <div className="view" id="view-dash" hidden={!active}>
       <div className="h-head">
-        <div><h1>Tableau de bord</h1><p>Suivez l’activité de votre espace.</p></div>
+        <div><h1>Tableau de bord</h1><p>Suivez les ventes et les performances de l’espace {space.label} en temps réel.</p></div>
         <div className="h-actions"><button className="h-btn primary" id="d-new" onClick={onNewSale}><IcPlus aria-hidden="true" />Nouvelle vente</button></div>
       </div>
       {loading && !REDUCED ? (
@@ -92,7 +92,7 @@ export default function Dashboard({ space, active, onNewSale }) {
           </div>
           <section className="d-card">
             <div className="d-card-head">
-              <div><h2>Évolution du chiffre d’affaires</h2><p>Ventes sur la période.</p></div>
+              <div><h2>Évolution du chiffre d’affaires</h2><p>Factures payées sur la période sélectionnée.</p></div>
               <div className="d-ctrl">
                 <div className="d-seg" id="d-seg">{[["jour", "Jour"], ["semaine", "Semaine"], ["mois", "Mois"]].map(([k, l]) => <button key={k} className={per === k ? "on" : undefined} onClick={() => choose(k)}>{l}</button>)}</div>
                 <span className="d-pill" id="d-period">{evo.periode}</span>

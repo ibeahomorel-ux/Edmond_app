@@ -26,12 +26,25 @@ export default function UserDialog({ user, spaces, onClose, onDone }) {
   }, []);
 
   const isOp = f.role === "caissier" || f.role === "gerant";
+  const isDir = f.role === "directeur";
   const set = (k, v) => {
-    setF((x) => ({ ...x, [k]: v }));
+    setF((x) => {
+      if (k === "role") {
+        if (v === "directeur") {
+          const next = x.espaces.includes("direction") ? x.espaces : ["direction", ...x.espaces];
+          return { ...x, role: v, espaces: next, annulation: false };
+        }
+        return { ...x, role: v, espaces: x.espaces.filter((s) => s !== "direction") };
+      }
+      return { ...x, [k]: v };
+    });
     setErr("");
   };
   const toggleSpace = (s) =>
     set("espaces", f.espaces.includes(s) ? f.espaces.filter((x) => x !== s) : [...f.espaces, s]);
+  const availableSpaces = isDir
+    ? [{ slug: "direction", label: "Espace direction (tableau de bord global)" }, ...spaces]
+    : spaces;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -50,24 +63,32 @@ export default function UserDialog({ user, spaces, onClose, onDone }) {
     if (isOp && !f.espaces.length) {
       return setErr("Choisissez au moins un espace pour cet utilisateur.");
     }
+    if (isDir && !f.espaces.includes("direction")) {
+      return setErr("Cochez l’espace Direction pour un compte Directeur.");
+    }
 
     setBusy(true);
     try {
+      const selectedSpaces = isDir
+        ? f.espaces
+        : isOp
+          ? f.espaces.filter((s) => s !== "direction")
+          : [];
       const payload = isNew
         ? {
             nom,
             identifiant,
             role: f.role,
-            espaces: isOp ? f.espaces : [],
-            annulation: f.role === "gerant" || f.role === "admin" ? true : !!f.annulation,
+            espaces: selectedSpaces,
+            annulation: f.role === "gerant" || f.role === "admin" || (f.role === "caissier" && !!f.annulation),
             actif: f.actif !== false,
             mdp: f.mdp,
           }
         : {
             nom,
             role: f.role,
-            espaces: isOp ? f.espaces : [],
-            annulation: f.role === "gerant" || f.role === "admin" ? true : !!f.annulation,
+            espaces: selectedSpaces,
+            annulation: f.role === "gerant" || f.role === "admin" || (f.role === "caissier" && !!f.annulation),
             actif: f.actif !== false,
             ...(f.mdp ? { mdp: f.mdp } : {}),
           };
@@ -124,12 +145,12 @@ export default function UserDialog({ user, spaces, onClose, onDone }) {
             ))}
           </select>
         </label>
-        {isOp ? (
+        {isOp || isDir ? (
           <>
             <fieldset>
               <legend>Accès aux interfaces</legend>
               <div className="adm-checks">
-                {spaces.map((s) => (
+                {availableSpaces.map((s) => (
                   <label key={s.slug} className="adm-check">
                     <input
                       type="checkbox"
@@ -153,8 +174,10 @@ export default function UserDialog({ user, spaces, onClose, onDone }) {
                 </label>
                 <p className="adm-note">Une annulation exige toujours un motif et est tracée.</p>
               </>
-            ) : (
+            ) : f.role === "gerant" ? (
               <p className="adm-note">Le gérant accède au tableau de bord et peut annuler les factures de ses espaces.</p>
+            ) : (
+              <p className="adm-note">Le directeur accède à l’espace Direction en lecture seule pour suivre les statistiques globales de l’établissement.</p>
             )}
           </>
         ) : (

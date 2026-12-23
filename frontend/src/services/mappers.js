@@ -7,7 +7,7 @@ const date = (iso) => (iso ? new Date(iso) : null);
 const n = (v) => (v == null ? 0 : Number(v));   // Django REST renvoie parfois les décimaux en chaîne : "25000.00"
 
 export const ICONES_ESPACE = ["reception", "lounge", "terrasse"];
-export const ROLES = { caissier: "Caissier", gerant: "Gérant", admin: "Administrateur" };
+export const ROLES = { caissier: "Caissier", gerant: "Gérant", directeur: "Directeur", admin: "Administrateur" };
 
 /** Établissement : { nom, slogan, adresse, ville, telephone } */
 export const toEtablissement = (j) => ({ nom: j.nom, slogan: j.slogan || "", adresse: j.adresse || "", ville: j.ville || "", telephone: j.telephone || "" });

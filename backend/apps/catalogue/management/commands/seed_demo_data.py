@@ -153,6 +153,16 @@ class Command(BaseCommand):
                 ],
             },
             {
+                "username": "direction.edmond",
+                "nom_affiche": "Directeur Edmond",
+                "is_active": True,
+                "acces": [
+                    ("reception", AccesEspace.Role.DIRECTEUR, False),
+                    ("lounge-bar", AccesEspace.Role.DIRECTEUR, False),
+                    ("terrasse", AccesEspace.Role.DIRECTEUR, False),
+                ],
+            },
+            {
                 "username": "reception.caissier",
                 "nom_affiche": "Christian M.",
                 "is_active": True,
@@ -225,7 +235,7 @@ class Command(BaseCommand):
                     "Espace réception",
                     "chambres",
                     "reception",
-                    "Facturez les chambres Standard, Confort, Suite et VIP.",
+                    "Enregistrez les séjours, facturez les chambres et suivez les réservations.",
                     1,
                 ),
                 (
@@ -235,7 +245,7 @@ class Command(BaseCommand):
                     "Espace lounge-bar",
                     "produits",
                     "lounge",
-                    "Encaissez les boissons, desserts et en-cas du lounge-bar.",
+                    "Saisissez les consommations du lounge-bar et éditez vos tickets en un clic.",
                     2,
                 ),
                 (
@@ -245,7 +255,7 @@ class Command(BaseCommand):
                     "Espace terrasse",
                     "produits",
                     "terrasse",
-                    "Encaissez les boissons, plats et desserts servis en terrasse.",
+                    "Gérez les commandes de la terrasse, encaissez et imprimez les factures.",
                     3,
                 ),
             ]
@@ -507,7 +517,7 @@ class Command(BaseCommand):
         if nb_factures_creees == 0:
             self.stdout.write("Factures déjà présentes : aucune facture fictive ajoutée (idempotence).")
         self.stdout.write(
-            "Comptes démo : admin.edmond, reception.caissier, reception.gerant, "
+            "Comptes démo : admin.edmond, direction.edmond, reception.caissier, reception.gerant, "
             "lounge.caissier, terrasse.caissier, terrasse.gerant, inactif.demo (désactivé)"
         )
         if password_generated:

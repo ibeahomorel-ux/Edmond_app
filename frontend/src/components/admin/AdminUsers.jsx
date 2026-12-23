@@ -34,7 +34,8 @@ export default function AdminUsers({ me }) {
   }, [load]);
 
   const flash = useFlash(list);
-  const label = (slug) => spaces.find((s) => s.slug === slug)?.label || slug;
+  const label = (slug) =>
+    slug === "direction" ? "Direction" : spaces.find((s) => s.slug === slug)?.label || slug;
 
   const toggle = async (u) => {
     setMsg("");

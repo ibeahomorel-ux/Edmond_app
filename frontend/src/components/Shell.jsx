@@ -32,7 +32,7 @@ export function Topbar({ space }) {
   return (
     <header className="topbar">
       <div className="avatar"><IcUser color="#fff" aria-hidden="true" /></div>
-      <div className="client"><b>Client : {HOTEL.nom}</b><small id="client-sub">{space.label} • {HOTEL.ville}</small></div>
+      <div className="client"><b>{HOTEL.nom}</b><small id="client-sub">Espace {space.label} • {HOTEL.ville}</small></div>
       <div className="status">En ligne</div>
       <div className="spacer"></div>
       <div className="chip"><IcCalendar aria-hidden="true" /><span id="date">{now.toLocaleDateString("fr-FR", { day: "numeric", month: "short", year: "numeric" })}</span></div>

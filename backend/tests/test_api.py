@@ -513,7 +513,7 @@ def test_seed_demo_data_complet_idempotent_et_coherences(settings):
     assert Produit.objects.filter(espace__slug="reception", actif=False).count() == 1
     assert Produit.objects.filter(espace__slug="lounge-bar").count() == 17
     assert Produit.objects.filter(espace__slug="terrasse").count() == 24
-    assert Utilisateur.objects.count() == 7
+    assert Utilisateur.objects.count() == 8
     assert Facture.objects.count() == 90
     assert Facture.objects.filter(statut=Facture.Statut.ANNULEE).count() == 6
 
@@ -526,7 +526,7 @@ def test_seed_demo_data_complet_idempotent_et_coherences(settings):
     call_command("seed_demo_data", password=MOT_DE_PASSE_FORT)
     assert Espace.objects.count() == 3
     assert Produit.objects.filter(espace__slug="reception").count() == 24
-    assert Utilisateur.objects.count() == 7
+    assert Utilisateur.objects.count() == 8
     assert Facture.objects.count() == 90
 
     # Vérification des connexions et restrictions par rôle / espace
@@ -534,6 +534,9 @@ def test_seed_demo_data_complet_idempotent_et_coherences(settings):
     assert admin_c.get("/api/admin-api/utilisateurs/").status_code == 200
     assert len(admin_c.get("/api/admin-api/chambres/").json()) == 24
     assert len(admin_c.get("/api/admin-api/produits/").json()) == 24
+
+    dir_c = client_session("direction.edmond", password=MOT_DE_PASSE_FORT, espace="direction")
+    assert dir_c.get("/api/direction/tableau-de-bord/").status_code == 200
 
     rec_c = client_session("reception.caissier", password=MOT_DE_PASSE_FORT, espace="reception")
     assert rec_c.get("/api/espaces/reception/produits/").status_code == 200
@@ -770,6 +773,69 @@ def test_direction_permissions_et_contrat_api(directeur_user, caissier_terrasse,
     assert d_client.get(f"/api/direction/tableau-de-bord/?periode=personnalisee&du={old_iso}&au={today_iso}").status_code == 400
     assert d_client.get("/api/direction/tableau-de-bord/?espace=inconnu").status_code == 400
     assert d_client.get("/api/direction/tableau-de-bord/?periode=inconnue").status_code == 400
+
+
+def test_admin_creation_directeur_avec_espace_direction(admin_user, espaces):
+    a_client = client_session("admin", admin=True)
+    # Impossible d'affecter l'espace direction à un caissier
+    bad_c = a_client.post(
+        "/api/admin-api/utilisateurs/",
+        {
+            "nom": "Test Caissier",
+            "identifiant": "test.caissier.dir",
+            "role": "caissier",
+            "espaces": ["direction"],
+            "mot_de_passe": MOT_DE_PASSE_FORT,
+        },
+        format="json",
+        **headers(a_client),
+    )
+    assert bad_c.status_code == 400
+
+    # Impossible de créer un directeur sans cocher l'espace direction si espaces est fourni explicitement
+    bad_d = a_client.post(
+        "/api/admin-api/utilisateurs/",
+        {
+            "nom": "Directeur Sans Espace",
+            "identifiant": "dir.sans.espace",
+            "role": "directeur",
+            "espaces": ["terrasse"],
+            "mot_de_passe": MOT_DE_PASSE_FORT,
+        },
+        format="json",
+        **headers(a_client),
+    )
+    assert bad_d.status_code == 400
+
+    # Création valide d'un directeur avec l'espace direction
+    ok = a_client.post(
+        "/api/admin-api/utilisateurs/",
+        {
+            "nom": "Claire D.",
+            "identifiant": "claire.dir",
+            "role": "directeur",
+            "espaces": ["direction"],
+            "peut_annuler_factures": False,
+            "mot_de_passe": MOT_DE_PASSE_FORT,
+        },
+        format="json",
+        **headers(a_client),
+    )
+    assert ok.status_code == 201
+    body = ok.json()
+    assert body["role"] == "directeur"
+    assert "direction" in body["espaces"]
+    assert body["peut_annuler_factures"] is False
+
+    # Le directeur créé peut se connecter à l'espace Direction et lire le tableau de bord
+    d_client = client_session("claire.dir", espace="direction")
+    assert d_client.get("/api/direction/tableau-de-bord/").status_code == 200
+
+    # Sa session apparaît avec le rôle directeur et espace=None
+    sessions = a_client.get("/api/admin-api/sessions/").json()
+    dir_sess = next(s for s in sessions if s["utilisateur"]["nom"] == "Claire D.")
+    assert dir_sess["utilisateur"]["role"] == "directeur"
+    assert dir_sess["espace"] is None
 
 
 

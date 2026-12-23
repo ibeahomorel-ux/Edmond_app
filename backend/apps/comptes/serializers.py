@@ -81,7 +81,10 @@ class UtilisateurAdminLectureSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_espaces(self, obj):
-        return [a.espace.slug for a in self._acces_actifs(obj)]
+        slugs = [a.espace.slug for a in self._acces_actifs(obj)]
+        if self.get_role(obj) == AccesEspace.Role.DIRECTEUR:
+            return ["direction", *[s for s in slugs if s != "direction"]]
+        return slugs
 
     @extend_schema_field(serializers.BooleanField())
     def get_peut_annuler_factures(self, obj):
@@ -126,10 +129,11 @@ class UtilisateurAdminEcritureSerializer(StrictSerializerMixin, serializers.Seri
     def validate_espaces(self, value):
         unique = list(dict.fromkeys(value))
         if unique:
+            db_slugs = [slug for slug in unique if slug != "direction"]
             existants = set(
-                Espace.objects.filter(slug__in=unique, actif=True).values_list("slug", flat=True)
+                Espace.objects.filter(slug__in=db_slugs, actif=True).values_list("slug", flat=True)
             )
-            inconnus = [slug for slug in unique if slug not in existants]
+            inconnus = [slug for slug in db_slugs if slug not in existants]
             if inconnus:
                 raise serializers.ValidationError(
                     f"Espace(s) introuvable(s) : {', '.join(inconnus)}."
@@ -159,10 +163,22 @@ class UtilisateurAdminEcritureSerializer(StrictSerializerMixin, serializers.Seri
         espaces = attrs.get("espaces")
         if espaces is None and self.instance is not None:
             espaces = [a.espace.slug for a in self.instance.acces.filter(actif=True)]
-        if role in {AccesEspace.Role.CAISSIER, AccesEspace.Role.GERANT} and not espaces:
-            raise serializers.ValidationError(
-                {"espaces": "Choisissez au moins un espace pour cet utilisateur."}
-            )
+        if role == AccesEspace.Role.DIRECTEUR:
+            if "espaces" in attrs and "direction" not in espaces:
+                raise serializers.ValidationError(
+                    {"espaces": "Cochez l’espace Direction pour un compte Directeur."}
+                )
+            if is_create and not espaces:
+                attrs["espaces"] = ["direction"]
+        elif role in {AccesEspace.Role.CAISSIER, AccesEspace.Role.GERANT}:
+            if "direction" in espaces:
+                raise serializers.ValidationError(
+                    {"espaces": "L’espace Direction est réservé au rôle Directeur."}
+                )
+            if not espaces:
+                raise serializers.ValidationError(
+                    {"espaces": "Choisissez au moins un espace pour cet utilisateur."}
+                )
         return attrs
 
 

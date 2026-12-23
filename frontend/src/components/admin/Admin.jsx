@@ -46,7 +46,7 @@ function AdminLogin({ onSuccess }) {
       <form className="adm-login-card" ref={card} onSubmit={submit} noValidate>
         <span className="adm-brand">Espace<em>Pro</em></span>
         <h1>Administration</h1>
-        <p>Accès réservé à l’administrateur de l’établissement.</p>
+        <p>Connectez-vous pour gérer les comptes, les accès aux espaces, les chambres et le catalogue.</p>
         <label>
           Identifiant
           <input

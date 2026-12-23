@@ -6,7 +6,12 @@ const n = (v) => (v == null ? 0 : Number(v));
 export const toEspace = (j) => ({ slug: j.slug, label: j.nom, type: j.type || "produits" });
 
 /* ---------- Utilisateurs et sessions (aligné sur le backend Django) ---------- */
-export const ROLES = { caissier: "Caissier", gerant: "Gérant", admin: "Administrateur" };
+export const ROLES = {
+  caissier: "Caissier",
+  gerant: "Gérant",
+  directeur: "Directeur",
+  admin: "Administrateur",
+};
 
 export const toUtilisateur = (j) => ({
   id: j.id,

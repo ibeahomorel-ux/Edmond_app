@@ -41,6 +41,7 @@ Aucun mot de passe n’est inscrit en dur dans le code source.
 | Identifiant | Nom affiché | Rôle | Espace(s) autorisé(s) | Annulation de factures | Usage |
 |---|---|---|---|---|---|
 | `admin.edmond` | Administrateur Edmond | `admin` | Tous + `/admin` | Oui | Administration complète (utilisateurs, sessions, chambres, produits) |
+| `direction.edmond` | Directeur Edmond | `directeur` | `direction` (lecture seule sur tous les espaces) | Non | Tableau de bord global Direction (CA, activité par espace, occupation) |
 | `reception.caissier` | Christian M. | `caissier` | `reception` | Non | Caisse Réception uniquement (pas de tableau de bord ni annulation) |
 | `reception.gerant` | Nadine B. | `gerant` | `reception` | Oui | Caisse + Tableau de bord + annulation Réception |
 | `lounge.caissier` | Marie K. | `caissier` | `lounge-bar` | Oui | Caisse Lounge-Bar + annulation autorisée exceptionnellement |

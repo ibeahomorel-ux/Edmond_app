@@ -154,7 +154,7 @@ export default function Facturation({ space, active, cart, setCart, client, setC
                   <div><div className="card-name">{p.n}</div><div className="card-price">{fmt(p.p)} FCFA</div></div>
                   <button className="add" aria-label={"Ajouter " + p.n} onClick={() => add(p)}><IcPlus aria-hidden="true" /></button>
                 </div>
-              </article>)) : err ? <ErrorState message={err} onRetry={() => setRetry((t) => t + 1)} /> : <p className="empty">Aucun produit trouvé</p>}
+              </article>)) : err ? <ErrorState message={err} onRetry={() => setRetry((t) => t + 1)} /> : <p className="empty">{c.rooms ? "Aucune chambre trouvée pour cette recherche." : "Aucun produit trouvé pour cette recherche."}</p>}
         </div>
         <div className="pager">
           <span id="range">{range}</span>
@@ -174,9 +174,9 @@ export default function Facturation({ space, active, cart, setCart, client, setC
         <div className="paper">
           <div className="paper-brand"><b>{HOTEL.nom}</b><span>{HOTEL.slogan}</span></div>
           <div className="meta">
-            <div id="m-client" hidden={c.rooms}>Client : {HOTEL.nom}</div>
+            <div id="m-client" hidden={c.rooms}>Client : Client passage</div>
             <div className="cf" id="m-client-fields" hidden={!c.rooms}>
-              <label><span>Client</span><input id="c-name" type="text" maxLength={80} placeholder="Nom du client" autoComplete="off" value={client.name} onChange={onNameChange} /></label>
+              <label><span>Client</span><input id="c-name" type="text" maxLength={80} placeholder="Nom complet du client" autoComplete="off" value={client.name} onChange={onNameChange} /></label>
               <label><span>Téléphone</span><input id="c-tel" type="tel" inputMode="numeric" maxLength={15} placeholder="Ex. : 066123456" autoComplete="off" value={client.tel} onChange={onTelChange} /></label>
             </div>
           </div>
@@ -197,7 +197,7 @@ export default function Facturation({ space, active, cart, setCart, client, setC
             <div className="total-ttc"><span>Total</span><Counter id="ttc" value={total} suffix=" FCFA" /></div>
           </div>
         </div>
-        <div className="print-wrap"><p className="print-msg" id="print-msg" role="alert">{msg}</p><button className="print" id="print" disabled={busy} onClick={print}><IcPrinter aria-hidden="true" />Imprimer la facture</button></div>
+        <div className="print-wrap"><p className="print-msg" id="print-msg" role="alert">{msg}</p><button className="print" id="print" disabled={busy} onClick={print}><IcPrinter aria-hidden="true" />Prévisualiser et imprimer</button></div>
       </aside>
     </div></div>
   );
