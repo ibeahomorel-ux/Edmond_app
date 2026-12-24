@@ -1,2 +1,0 @@
-/* Le conteneur React ne doit pas modifier la mise en page : les enfants se comportent comme des enfants directs de <body> */
-#root{display:contents}
