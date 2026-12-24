@@ -1,0 +1,34 @@
+/* États d’attente (squelettes) — Espace Pro */
+/* ----- 8.15 États d’attente (skeleton) : blocs gris avec reflet pendant le chargement ----- */
+@keyframes skel{to{background-position:-200% 0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+:root{--sk:linear-gradient(90deg,var(--bg) 25%,color-mix(in srgb,var(--surface) 75%,var(--bg)) 50%,var(--bg) 75%)}
+.sk{background:var(--sk);background-size:200% 100%;animation:skel 1.4s linear infinite;border-radius:8px;color:transparent}
+.card-img.sk{border-radius:0}
+.sk.circ{width:30px;height:30px;border-radius:50%;flex:none}
+[aria-busy="true"]{cursor:progress}
+/* grille produits */
+.sk-card{pointer-events:none;box-shadow:none;border:1px solid var(--line);animation:fadeIn .3s ease backwards}
+.sk-card i{display:block;height:12px;margin:5px 0}
+/* historique */
+.sk-row{pointer-events:none;cursor:default}
+.sk-row:hover{background:none}
+.sk-row i{display:block;height:14px}
+.sk-row i:nth-child(4){width:56px;height:20px;border-radius:99px}
+.sk-detail i{display:block;margin-bottom:12px;height:14px}
+@media (max-width:900px){.sk-row i:nth-child(2),.sk-row i:nth-child(3){display:none}}
+/* tableau de bord */
+.d-body[hidden]{display:none}
+.d-skel{pointer-events:none}
+.d-skel i{display:block;height:12px;margin:8px 0}
+.d-skel .d-card{animation:fadeIn .3s ease!important;transition:none}
+.d-skel .sk-kpi{display:flex;align-items:center;gap:12px}
+.d-skel .sk-kpi>div{flex:1}
+.d-skel .circ40{width:40px;height:40px;border-radius:50%;margin:0;flex:none}
+.d-chart.loading{min-height:216px}
+.d-chart.loading svg,.d-chart.loading .d-tip{visibility:hidden}
+.d-chart.loading::after{content:"";position:absolute;left:0;right:0;top:26px;bottom:0;border-radius:12px;background:var(--sk);background-size:200% 100%;animation:skel 1.4s linear infinite}
+/* bouton en attente (connexion) */
+.h-btn.loading{pointer-events:none;opacity:.9}
+.h-btn.loading::before{content:"";width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite}
+

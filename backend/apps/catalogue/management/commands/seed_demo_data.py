@@ -150,6 +150,7 @@ class Command(BaseCommand):
                     ("reception", AccesEspace.Role.ADMIN, True),
                     ("lounge-bar", AccesEspace.Role.ADMIN, True),
                     ("terrasse", AccesEspace.Role.ADMIN, True),
+                    ("direction", AccesEspace.Role.ADMIN, True),
                 ],
             },
             {
@@ -157,9 +158,7 @@ class Command(BaseCommand):
                 "nom_affiche": "Directeur Edmond",
                 "is_active": True,
                 "acces": [
-                    ("reception", AccesEspace.Role.DIRECTEUR, False),
-                    ("lounge-bar", AccesEspace.Role.DIRECTEUR, False),
-                    ("terrasse", AccesEspace.Role.DIRECTEUR, False),
+                    ("direction", AccesEspace.Role.DIRECTEUR, False),
                 ],
             },
             {
@@ -257,6 +256,16 @@ class Command(BaseCommand):
                     "terrasse",
                     "Gérez les commandes de la terrasse, encaissez et imprimez les factures.",
                     3,
+                ),
+                (
+                    "direction",
+                    "Direction",
+                    "direction",
+                    "Espace direction",
+                    "direction",
+                    "direction",
+                    "Consultez le chiffre d’affaires global, les ventes par espace et l’occupation des chambres.",
+                    4,
                 ),
             ]
             for slug, nom, nom_court, titre, typ, icone, desc, ordre in espaces_spec:

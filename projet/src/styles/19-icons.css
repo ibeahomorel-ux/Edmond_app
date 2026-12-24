@@ -1,0 +1,24 @@
+/* Icônes (bibliothèque Lucide) : tailles et épaisseurs */
+.card-img span svg{width:.95em;height:.95em;stroke-width:1.35;color:var(--primary)}
+.nav-ico svg{width:20px;height:20px;stroke-width:1.9;display:block;margin:auto}
+.add svg{width:16px;height:16px;stroke-width:2.6;display:block;margin:auto}
+.qty button{display:inline-grid;place-items:center}
+.qty button svg{width:12px;height:12px;stroke-width:2.8}
+.del{display:inline-grid;place-items:center}
+.del svg{width:13px;height:13px;stroke-width:2.6}
+.pager button svg,.h-pc button svg{width:18px;height:18px;stroke-width:2.4;display:block;margin:auto}
+.clear,.print,.h-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.clear svg,.print svg,.h-btn svg{width:16px;height:16px;stroke-width:2.1;flex:none}
+.h-row .chev{display:grid;place-items:center}
+.h-row .chev svg{width:16px;height:16px;stroke-width:2.2}
+.d-ico svg{width:20px;height:20px;stroke-width:1.9;color:var(--primary)}
+.d-top li>span:nth-child(2){display:grid;place-items:center;color:var(--primary)}
+.d-top li>span:nth-child(2) svg{width:18px;height:18px;stroke-width:1.8}
+.login-back{display:inline-flex;align-items:center;gap:6px}
+.login-back svg{width:15px;height:15px;stroke-width:2.2}
+.avatar svg{width:22px;height:22px}
+.space .ico svg{stroke-width:1.5}
+
+/* Logo + nom de l’application dans la barre latérale : le texte est plus grand, le logo n’est jamais plus haut que le texte */
+.side-head .brand{font-size:24px;gap:6px;letter-spacing:-.01em;justify-content:flex-start}
+.side-head .brand-logo{height:.95em}

@@ -17,6 +17,7 @@ from apps.audit.services import journaliser
 from apps.core.exceptions import ErreurMetier
 from apps.core.permissions import EstAdministrateur, est_admin, est_directeur_ou_admin
 from apps.core.throttles import ThrottleConnexion
+from apps.espaces.models import Espace
 from .models import AccesEspace, SessionUtilisateur, Utilisateur
 from .serializers import (
     ConnexionAdminSerializer,
@@ -133,22 +134,25 @@ class AuthViewSet(viewsets.ViewSet):
             raise ErreurMetier("Identifiant ou mot de passe incorrect.", 401)
 
         if d["espace"] == "direction":
-            if not est_directeur_ou_admin(user):
+            dir_espace = Espace.objects.filter(slug="direction", actif=True).first()
+            if not dir_espace or not est_directeur_ou_admin(user):
                 journaliser(
                     JournalAudit.Action.ACCES_REFUSE,
                     user,
+                    espace=dir_espace,
                     request=request,
                     details={"espace": "direction"},
                 )
                 raise ErreurMetier("Vous n’avez pas accès à cet espace.", 403)
             role = AccesEspace.Role.ADMIN if est_admin(user) else AccesEspace.Role.DIRECTEUR
             login(request, user)
-            enregistrer_session(request, user, role=role, espace=None)
+            enregistrer_session(request, user, role=role, espace=dir_espace)
             journaliser(
                 JournalAudit.Action.CONNEXION_OK,
                 user,
+                espace=dir_espace,
                 request=request,
-                details={"espace": "direction"},
+                details={"espace": dir_espace.slug},
             )
             return Response(
                 {
@@ -158,7 +162,7 @@ class AuthViewSet(viewsets.ViewSet):
                         "role": role,
                         "peut_annuler_factures": False,
                     },
-                    "espace": "direction",
+                    "espace": dir_espace.slug,
                 }
             )
 

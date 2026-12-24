@@ -28,10 +28,10 @@ export default function Login({ space, onBack, onSuccess }) {
   const t = show ? "Masquer le mot de passe" : "Afficher le mot de passe";
 
   const description = space.slug === "direction"
-    ? "Accédez au tableau de bord global en lecture seule pour suivre les performances de l’établissement."
+    ? "veuillez vous connecter pour accéder aux statistiques de votre établissement."
     : space.rooms
-      ? "Identifiez-vous pour enregistrer les séjours, éditer les factures et suivre les réservations."
-      : "Identifiez-vous pour saisir les commandes, imprimer les tickets et suivre les ventes du jour.";
+      ? "veuillez vous connecter pour accéder à votre espace de travail."
+      : "veuillez vous connecter pour accéder à votre espace de travail.";
   return (
     <section className="login" id="view-login" aria-label="Connexion">
       <div className="login-side">
@@ -43,7 +43,7 @@ export default function Login({ space, onBack, onSuccess }) {
           <label>Mot de passe<span className="pw"><input id="login-pw" ref={pwRef} type={show ? "text" : "password"} autoComplete="current-password" placeholder="Votre mot de passe" value={pw} onChange={(e) => setPw(e.target.value)} /><button type="button" className="pw-toggle" id="pw-toggle" aria-pressed={show} aria-label={t} title={t} onClick={toggle}><IcEye className="on" aria-hidden="true" /><IcEyeOff className="off" aria-hidden="true" /></button></span></label>
           <p className="login-err" id="login-err" role="alert">{err}</p>
           <button className={"h-btn primary login-btn" + (busy ? " loading" : "")} type="submit" disabled={busy}>{busy ? "Connexion…" : "Se connecter"}</button>
-          <p className="login-help">Mot de passe ou identifiant oublié ? Contactez l’administrateur de l’établissement.</p>
+          <p className="login-help">Mot de passe ou identifiant oublié ? Contactez l’administrateur.</p>
         </form>
       </div>
     </section>

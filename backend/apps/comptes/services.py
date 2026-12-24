@@ -67,11 +67,10 @@ def _appliquer_acces(utilisateur, role, slugs, peut_annuler):
             ]
         )
     elif role == AccesEspace.Role.DIRECTEUR:
-        sales_slugs = [s for s in (slugs or []) if s != "direction"]
         espaces = (
-            list(Espace.objects.filter(slug__in=sales_slugs, actif=True))
-            if sales_slugs
-            else list(Espace.objects.filter(actif=True))
+            list(Espace.objects.filter(slug__in=slugs, actif=True))
+            if slugs
+            else list(Espace.objects.filter(type=Espace.Type.DIRECTION, actif=True))
         )
         if not espaces:
             espaces = list(Espace.objects.filter(actif=True))

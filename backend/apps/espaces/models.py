@@ -6,6 +6,7 @@ class Espace(HorodatageMixin):
     class Type(models.TextChoices):
         CHAMBRES = "chambres", "Chambres"
         PRODUITS = "produits", "Produits"
+        DIRECTION = "direction", "Direction"
     slug = models.SlugField(max_length=40, unique=True)
     nom = models.CharField(max_length=40)
     nom_court = models.CharField(max_length=40, blank=True)

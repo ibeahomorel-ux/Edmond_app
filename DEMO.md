@@ -12,6 +12,7 @@ Ce document décrit le jeu de données de démonstration réaliste de **Hôtel E
   - `reception` (**Réception**, type `chambres`)
   - `lounge-bar` (**Lounge-Bar**, type `produits`)
   - `terrasse` (**Terrasse**, type `produits`)
+  - `direction` (**Direction**, type `direction`)
 
 ### Chambres (24 chambres dans `reception`)
 | Catégorie | Tarif / nuit | Chambres | Particularité |

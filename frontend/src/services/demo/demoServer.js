@@ -15,6 +15,7 @@ const ESPACES = [
   { slug: "reception", nom: "Réception", nom_court: "réception", titre: "Espace réception", icone: "reception", type: "chambres", description: "Enregistrez les séjours, facturez les chambres et suivez les réservations.", categories: ["Standard", "Confort", "Suite", "VIP"] },
   { slug: "lounge-bar", nom: "Lounge-Bar", nom_court: "lounge-bar", titre: "Espace lounge-bar", icone: "lounge", type: "produits", description: "Saisissez les consommations du lounge-bar et éditez vos tickets en un clic.", categories: ["Boissons", "Desserts", "Autres"] },
   { slug: "terrasse", nom: "Terrasse", nom_court: "terrasse", titre: "Espace terrasse", icone: "terrasse", type: "produits", description: "Gérez les commandes de la terrasse, encaissez et imprimez les factures.", categories: ["Boissons", "Plats", "Desserts", "Autres"] },
+  { slug: "direction", nom: "Direction", nom_court: "direction", titre: "Espace direction", icone: "direction", type: "direction", description: "Consultez le chiffre d’affaires global, les ventes par espace et l’occupation des chambres.", categories: [] },
 ];
 
 /* ---------- Produits (ids stables) ---------- */

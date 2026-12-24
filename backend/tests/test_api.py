@@ -24,7 +24,17 @@ def espaces(db):
     reception = Espace.objects.create(slug="reception", nom="Réception", type="chambres", ordre=1)
     lounge = Espace.objects.create(slug="lounge-bar", nom="Lounge-Bar", type="produits", ordre=2)
     terrasse = Espace.objects.create(slug="terrasse", nom="Terrasse", type="produits", ordre=3)
-    return {"reception": reception, "lounge-bar": lounge, "terrasse": terrasse}
+    direction = Espace.objects.create(
+        slug="direction",
+        nom="Direction",
+        nom_court="direction",
+        titre="Espace direction",
+        description="Consultez les statistiques globales de l’établissement.",
+        icone="direction",
+        type="direction",
+        ordre=4,
+    )
+    return {"reception": reception, "lounge-bar": lounge, "terrasse": terrasse, "direction": direction}
 
 
 @pytest.fixture
@@ -94,7 +104,10 @@ def test_routes_publiques(etablissement, espaces):
     assert client.get("/api/etablissement/").status_code == 200
     r = client.get("/api/espaces/")
     assert r.status_code == 200
-    assert [e["slug"] for e in r.json()] == ["reception", "lounge-bar", "terrasse"]
+    assert [e["slug"] for e in r.json()] == ["reception", "lounge-bar", "terrasse", "direction"]
+    dir_item = next(e for e in r.json() if e["slug"] == "direction")
+    assert dir_item["type"] == "direction"
+    assert dir_item["description"]
 
 
 def test_session_protege_et_csrf_exige(caissier_terrasse):
@@ -509,7 +522,10 @@ def test_seed_demo_data_complet_idempotent_et_coherences(settings):
     settings.DEBUG = True
     call_command("seed_demo_data", password=MOT_DE_PASSE_FORT)
 
-    assert Espace.objects.count() == 3
+    assert Espace.objects.count() == 4
+    dir_space = Espace.objects.get(slug="direction")
+    assert dir_space.type == Espace.Type.DIRECTION
+    assert dir_space.description
     assert Produit.objects.filter(espace__slug="reception").count() == 24
     assert Produit.objects.filter(espace__slug="reception", actif=False).count() == 1
     assert Produit.objects.filter(espace__slug="lounge-bar").count() == 17
@@ -525,7 +541,7 @@ def test_seed_demo_data_complet_idempotent_et_coherences(settings):
 
     # Idempotence : une seconde exécution ne crée aucun doublon
     call_command("seed_demo_data", password=MOT_DE_PASSE_FORT)
-    assert Espace.objects.count() == 3
+    assert Espace.objects.count() == 4
     assert Produit.objects.filter(espace__slug="reception").count() == 24
     assert Utilisateur.objects.count() == 8
     assert Facture.objects.count() == 90
@@ -832,11 +848,11 @@ def test_admin_creation_directeur_avec_espace_direction(admin_user, espaces):
     d_client = client_session("claire.dir", espace="direction")
     assert d_client.get("/api/direction/tableau-de-bord/").status_code == 200
 
-    # Sa session apparaît avec le rôle directeur et espace=None
+    # Sa session apparaît avec le rôle directeur et l'espace direction (issu de la base de données)
     sessions = a_client.get("/api/admin-api/sessions/").json()
     dir_sess = next(s for s in sessions if s["utilisateur"]["nom"] == "Claire D.")
     assert dir_sess["utilisateur"]["role"] == "directeur"
-    assert dir_sess["espace"] is None
+    assert dir_sess["espace"] == "direction"
 
 
 

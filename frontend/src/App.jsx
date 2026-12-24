@@ -186,7 +186,8 @@ function LoginRoute({ hotel, spaces, onLogin, isDirection = false }) {
   const navigate = useNavigate();
   const { slug } = useParams();
   const isDir = isDirection || slug === "direction";
-  const space = isDir ? DIRECTION : spaces.find((s) => s.slug === slug);
+  const dbDir = spaces.find((s) => s.isDirection || s.slug === "direction" || s.type === "direction");
+  const space = isDir ? (dbDir || DIRECTION) : spaces.find((s) => s.slug === slug);
 
   useEffect(() => {
     if (space) setSeo(seoFor(hotel, "login", null, space.label));
@@ -210,6 +211,9 @@ function WorkspaceRoute({ spaces, session, onLogout }) {
   const { slug } = useParams();
   const space = spaces.find((s) => s.slug === slug);
   if (!space) return <Navigate to="/" replace />;
+  if (space.isDirection || space.type === "direction") {
+    return <Navigate to="/direction" replace />;
+  }
   if (!session?.utilisateur || session.espace !== space.slug) {
     return <Navigate to={`/${space.slug}/connexion`} replace />;
   }

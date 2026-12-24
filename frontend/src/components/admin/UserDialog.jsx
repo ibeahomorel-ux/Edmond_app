@@ -27,14 +27,21 @@ export default function UserDialog({ user, spaces, onClose, onDone }) {
 
   const isOp = f.role === "caissier" || f.role === "gerant";
   const isDir = f.role === "directeur";
+  const dirSpaces = spaces.filter((s) => s.type === "direction" || s.slug === "direction");
+  const opSpaces = spaces.filter((s) => s.type !== "direction" && s.slug !== "direction");
+  const dirSlugs = dirSpaces.map((s) => s.slug);
+
   const set = (k, v) => {
     setF((x) => {
       if (k === "role") {
         if (v === "directeur") {
-          const next = x.espaces.includes("direction") ? x.espaces : ["direction", ...x.espaces];
+          const defaultDir = dirSlugs.length ? dirSlugs : ["direction"];
+          const next = defaultDir.some((ds) => x.espaces.includes(ds))
+            ? x.espaces
+            : [...defaultDir, ...x.espaces.filter((s) => !defaultDir.includes(s))];
           return { ...x, role: v, espaces: next, annulation: false };
         }
-        return { ...x, role: v, espaces: x.espaces.filter((s) => s !== "direction") };
+        return { ...x, role: v, espaces: x.espaces.filter((s) => !dirSlugs.includes(s) && s !== "direction") };
       }
       return { ...x, [k]: v };
     });
@@ -43,8 +50,10 @@ export default function UserDialog({ user, spaces, onClose, onDone }) {
   const toggleSpace = (s) =>
     set("espaces", f.espaces.includes(s) ? f.espaces.filter((x) => x !== s) : [...f.espaces, s]);
   const availableSpaces = isDir
-    ? [{ slug: "direction", label: "Espace direction (tableau de bord global)" }, ...spaces]
-    : spaces;
+    ? (dirSpaces.length
+        ? [...dirSpaces, ...opSpaces]
+        : [{ slug: "direction", label: "Direction" }, ...opSpaces])
+    : opSpaces;
 
   const submit = async (e) => {
     e.preventDefault();

@@ -17,7 +17,7 @@
 @media (max-width:760px){.space{grid-template-columns:1fr;justify-items:start;text-align:left}}
 
 /* ----- 8.21 Accueil : présentation mise en avant (h1 agrandi, centré) et cartes plus hautes ----- */
-.home-intro{max-width:880px;text-align:center}
+.home-intro{max-width:880px;text-align:center;padding-top: 10%;}
 .kicker{font-size:15px;letter-spacing:.12em}
 .home-intro h1{font-size:clamp(32px,4.2vw,56px);font-weight:800;line-height:1.1;letter-spacing:-.01em;text-align:center;margin:10px 0 16px}
 .home-intro p:not(.kicker){font-size:clamp(16px,1.5vw,20px);line-height:1.5;color:var(--text);opacity:.85}

@@ -36,6 +36,8 @@ def creer_facture(*, utilisateur, espace, donnees, cle_idempotence=None):
         msg = exc.detail[0] if isinstance(exc.detail, list) else str(exc.detail)
         raise ErreurMetier(str(msg), 400) from exc
 
+    if espace.type == "direction":
+        raise ErreurMetier("Impossible de créer une facture sur l’espace Direction.", 400)
     if espace.type == "chambres":
         if not nom:
             raise ErreurMetier("Le nom du client est obligatoire.")

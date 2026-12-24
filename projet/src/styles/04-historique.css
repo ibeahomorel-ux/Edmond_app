@@ -1,0 +1,60 @@
+/* Vue Historique (liste + détail) — Espace Pro */
+/* =========================================================
+   VUES : Facturation | Historique (une seule visible à la fois)
+   ========================================================= */
+.view{min-height:0;display:grid;gap:var(--gap)}
+.view[hidden]{display:none}
+#view-fact{grid-template-rows:minmax(0,1fr)}
+#view-hist{grid-template-rows:auto minmax(0,1fr)}
+
+/* ----- Historique : en-tête de page ----- */
+.h-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:0 4px}
+.h-head h1{font-size:24px;font-weight:800}
+.h-head p{color:var(--muted);font-size:13px}
+.h-actions{display:flex;gap:10px;flex-wrap:wrap}
+.h-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 14px;font-weight:600;font-size:13px}
+.h-btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.h-work{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:var(--gap);min-height:0}
+.h-panel{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:14px;display:grid;gap:12px;min-height:0}
+
+/* ----- Historique : liste (recherche | sous-barre | lignes scrollables | pagination) ----- */
+.h-list{grid-template-rows:auto auto minmax(0,1fr) auto}
+.h-search{width:100%;border:0;border-radius:var(--r-pill);padding:10px 16px;background:var(--bg);color:var(--text);font:inherit}
+.h-search:focus-visible{outline:2px solid var(--primary)}
+.h-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:13px}
+.h-sub select{border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);color:var(--text);font:inherit}
+.h-rows{list-style:none;padding:0;overflow-y:auto;min-height:0}
+.h-row{display:grid;grid-template-columns:1.3fr 1.5fr 1fr auto 16px;align-items:center;gap:10px;padding:12px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
+.h-row:hover{background:var(--primary-soft)}
+.h-row.sel{background:var(--primary-soft);box-shadow:inset 3px 0 0 var(--primary)}
+.h-row .amt{text-align:right;font-weight:700}
+.h-row .chev{color:var(--muted)}
+.h-ok{background:rgba(31,157,85,.15);color:var(--ok);border-radius:var(--r-pill);padding:3px 10px;font-size:12px;font-weight:700}
+.h-empty{text-align:center;color:var(--muted);padding:28px 0}
+.h-pager{display:flex;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}
+.h-pc{display:flex;align-items:center;gap:8px}
+.h-pager button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text)}
+.h-pager button:disabled{opacity:.35;cursor:default}
+
+/* ----- Historique : détail (actions | papier scrollable | boutons bas) ----- */
+.h-detail{grid-template-rows:minmax(0,1fr)}
+.h-bar{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px}
+.h-bar .h-btn{border:0;padding:6px 8px}
+.h-paper{overflow-y:auto;min-height:0;border:1px solid var(--line);border-radius:var(--r-md);padding:16px}
+.h-brand{display:flex;gap:12px;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.h-brand b{font-size:18px;display:block}
+.h-brand small{color:var(--muted)}
+.h-meta{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:var(--muted);margin-bottom:14px}
+.h-meta b{color:var(--text)}
+.h-meta .r{text-align:right}
+.h-paper table{width:100%;border-collapse:collapse;font-size:13px}
+.h-paper th,.h-paper td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right}
+.h-paper th:first-child,.h-paper td:first-child{text-align:left}
+.h-paper th{background:var(--primary-soft);font-size:12px}
+.h-tot{margin-top:14px;background:var(--primary-soft);border-radius:var(--r-md);padding:12px;display:grid;gap:4px;font-size:13px}
+.h-tot div{display:flex;justify-content:space-between}
+.h-tot .ttc{font-weight:800;font-size:16px;color:var(--primary)}
+.h-tot .pay{color:var(--muted);font-size:12px}
+.h-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.h-foot .h-btn{padding:12px}
+

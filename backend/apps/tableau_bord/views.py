@@ -278,7 +278,11 @@ class TableauBordGlobalViewSet(viewsets.ViewSet):
             return Response(cached)
 
         start = timezone.localtime().replace(hour=0, minute=0, second=0, microsecond=0)
-        base_qs = Facture.objects.filter(espace__actif=True, statut=Facture.Statut.PAYEE)
+        base_qs = Facture.objects.filter(
+            espace__actif=True,
+            espace__type__in=[Espace.Type.CHAMBRES, Espace.Type.PRODUITS],
+            statut=Facture.Statut.PAYEE,
+        )
         qs, total, kpis = _construire_kpis_et_series(base_qs, start, global_view=True)
 
         top = list(
@@ -307,7 +311,9 @@ class TableauBordGlobalViewSet(viewsets.ViewSet):
         ]
 
         espaces_stats = []
-        for espace in Espace.objects.filter(actif=True).order_by("ordre", "nom"):
+        for espace in Espace.objects.filter(
+            actif=True, type__in=[Espace.Type.CHAMBRES, Espace.Type.PRODUITS]
+        ).order_by("ordre", "nom"):
             e_qs = qs.filter(espace=espace)
             e_agg = e_qs.aggregate(ca=Sum("total"), ventes=Count("id"))
             espaces_stats.append(
@@ -350,7 +356,11 @@ class DirectionTableauBordView(APIView):
 
     @extend_schema(responses={200: {"type": "object"}})
     def get(self, request):
-        espaces = list(Espace.objects.filter(actif=True).order_by("ordre", "nom"))
+        espaces = list(
+            Espace.objects.filter(
+                actif=True, type__in=[Espace.Type.CHAMBRES, Espace.Type.PRODUITS]
+            ).order_by("ordre", "nom")
+        )
         espaces_by_slug = {e.slug: e for e in espaces}
 
         espace_param = (request.query_params.get("espace") or "tous").strip()
@@ -392,7 +402,11 @@ class DirectionTableauBordView(APIView):
         prev_au = du - timedelta(days=1)
         prev_start = timezone.make_aware(datetime.combine(prev_du, time.min), tz)
 
-        paid_qs = Facture.objects.filter(espace__actif=True, statut=Facture.Statut.PAYEE)
+        paid_qs = Facture.objects.filter(
+            espace__actif=True,
+            espace__type__in=[Espace.Type.CHAMBRES, Espace.Type.PRODUITS],
+            statut=Facture.Statut.PAYEE,
+        )
         cur_all = paid_qs.filter(emise_le__gte=dt_start, emise_le__lt=dt_end)
         prev_all = paid_qs.filter(emise_le__gte=prev_start, emise_le__lt=dt_start)
 

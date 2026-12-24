@@ -1,0 +1,35 @@
+/* Structure générale, barre latérale, barre du haut — Espace Pro */
+/* =========================================================
+   2. LAYOUT GLOBAL : sidebar fixe | colonne principale
+   ========================================================= */
+.app{display:grid;grid-template-columns:var(--sidebar-w) 1fr;gap:var(--gap);height:100%;padding:12px}
+.main{display:grid;grid-template-rows:auto 1fr;gap:var(--gap);min-width:0;min-height:0}
+/* zone de travail : produits (flexible) | facture (largeur fixe) */
+.workspace{display:grid;grid-template-columns:1fr 340px;gap:var(--gap);min-height:0}
+
+/* =========================================================
+   3. SIDEBAR
+   ========================================================= */
+.sidebar{background:var(--side);color:var(--text);border-radius:var(--r-lg);padding:18px 12px;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.brand{text-align:center;font-weight:800;font-size:20px;line-height:1.1;padding:6px 0 18px;color:var(--title)}
+.brand em{display:inline;color:var(--primary);font-style:normal}
+.nav-item{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;color:var(--muted);font-weight:600;text-align:left;width:100%}
+.nav-item:hover{background:var(--primary-soft);color:var(--text)}
+.nav-item.active{background:var(--primary);color:#fff;font-weight:700}
+.sidebar-photo{margin-top:auto;height:150px;border-radius:12px;background:linear-gradient(160deg,#4a4d55,#1c1d21)}
+
+/* =========================================================
+   4. HEADER (client, statut, date, heure, profil)
+   ========================================================= */
+.topbar{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--shadow);padding:8px 16px;min-height:60px;display:flex;flex-wrap:nowrap;align-items:center;gap:12px;overflow:hidden}
+.avatar{flex:none;width:40px;height:40px;aspect-ratio:1/1;border-radius:50%;background:var(--primary);display:grid;place-items:center;overflow:hidden}
+.client{min-width:0;line-height:1.25}
+.client b,.client small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.client small{color:var(--muted);font-size:12px}
+.status{flex:none;white-space:nowrap;display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+.status::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--ok)}
+.topbar .spacer{flex:1}
+.chip{flex:none;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 14px;background:var(--primary-soft);border-radius:var(--r-pill);font-weight:600;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip svg{width:16px;height:16px;flex:none;color:var(--primary);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:640px){.status,.client small{display:none}.topbar{gap:8px;padding:8px 10px}.chip{padding:0 10px}}
+

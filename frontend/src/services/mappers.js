@@ -12,12 +12,13 @@ export const ROLES = { caissier: "Caissier", gerant: "Gérant", directeur: "Dire
 /** Établissement : { nom, slogan, adresse, ville, telephone } */
 export const toEtablissement = (j) => ({ nom: j.nom, slogan: j.slogan || "", adresse: j.adresse || "", ville: j.ville || "", telephone: j.telephone || "" });
 
-/** Espace de travail. type = "chambres" (réception) ou "produits" (bar, terrasse). Les libellés sont déduits du type. */
+/** Espace de travail. type = "chambres" (réception), "produits" (bar, terrasse) ou "direction". Les libellés sont déduits du type. */
 export function toEspace(j) {
   const rooms = j.type === "chambres";
+  const isDirection = j.type === "direction" || j.slug === "direction";
   return {
     slug: j.slug, label: j.nom, short: j.nom_court || j.nom.toLowerCase(), titre: j.titre || "Espace " + j.nom.toLowerCase(),
-    description: j.description || "", icone: j.icone || "", rooms,
+    description: j.description || "", icone: j.icone || "", type: j.type || "produits", rooms, isDirection,
     cats: ["Tous", ...(j.categories || [])],
     qty: rooms ? "Nuits" : "Qté", plural: rooms ? "chambres" : "produits",
     search: rooms ? "Rechercher une chambre…" : "Rechercher un produit…",
